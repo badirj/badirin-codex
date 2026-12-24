@@ -2,10 +2,16 @@
 
 A native macOS app for working with up to five ChatGPT accounts in one window. It uses the installed Codex runtime and supports concurrent tasks, per-account usage, and reviewed conversation handoffs.
 
-## Get started
+## Install
+
+Download the app ZIP from [GitHub Releases](https://github.com/badirj/badirin-codex/releases), unzip it, and move **Badirin Codex.app** to Applications. The release is a universal macOS binary for Apple silicon and Intel. It uses an ad hoc signature and is not Apple-notarized. If macOS blocks the download, you can build and run the app locally from the source below.
+
+You’ll need macOS 14 or later and your own ChatGPT sessions. The app uses the Codex runtime from an existing ChatGPT or Codex CLI installation. It does not bundle the runtime or include a subscription.
+
+## Connect accounts
 
 1. Install the [ChatGPT desktop app](https://chatgpt.com/download/) or the [Codex CLI](https://learn.chatgpt.com/docs/quickstart).
-2. Build the app using the commands below, then open **Codex Panel**.
+2. Open **Badirin Codex** from Applications or open your locally built copy.
 3. Account 1 uses the Mac’s primary Codex session by default. To connect a separate account in that slot, open **Account settings** and choose **Use a separate account in this slot**.
 4. Connect other accounts with **Sign in with ChatGPT**. In your browser, select the intended email address and workspace.
 5. Choose a project by entering a folder path or browsing in Finder. Separate folders or Git worktrees help avoid conflicting edits during concurrent tasks.
@@ -44,6 +50,8 @@ swift test
 open "dist/Codex Panel.app"
 ```
 
-Tests use temporary profiles. The end-to-end fixture uses Python 3 and a loopback server with synthetic responses. Screen tests render sample accounts and conversations under `.build/screens`.
+The default test suite uses temporary profiles. To run the separate live test with five signed-in accounts, run `CODEX_PANEL_LIVE_TEST=1 swift test --filter LiveAccountTests`. It sends six real Codex requests and uses your accounts’ usage allowances. The end-to-end fixture uses Python 3 and a loopback server with synthetic responses. Screen tests render sample accounts and conversations under `.build/screens`.
+
+The source is available under the [MIT License](LICENSE).
 
 [Codex App Server documentation](https://learn.chatgpt.com/docs/app-server) · [Codex authentication](https://learn.chatgpt.com/docs/auth?surface=cli)
