@@ -17,6 +17,8 @@ swift scripts/Icon.swift .build/AppIcon.iconset
 iconutil -c icns .build/AppIcon.iconset -o "$app/Contents/Resources/AppIcon.icns"
 cp scripts/Info.plist "$app/Contents/"
 cp "$bin_path/CodexPanel" "$app/Contents/MacOS/"
+# Remove compiler debug paths from distributed binaries.
+strip -S "$app/Contents/MacOS/CodexPanel"
 /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $bundle_id" "$app/Contents/Info.plist"
 plutil -lint "$app/Contents/Info.plist"
 codesign --force --sign - --identifier "$bundle_id" "$app"
