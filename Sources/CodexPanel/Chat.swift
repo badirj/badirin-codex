@@ -32,6 +32,7 @@ extension Account {
         }
         version = UUID()
         threadID = ""
+        quotaFailedThread = ""
         threadName = ""
         resumed = false
         transcript = Transcript()
@@ -192,6 +193,7 @@ extension Account {
             }
         } catch {
             guard current == epoch, key == version else { return }
+            if let rpcError = error as? PanelError { recordQuotaFailure(rpcError.details) }
             if submitted, turnID.isEmpty {
                 if draft.isEmpty { draft = text; images = photos }
                 transcript.put(Entry(id: liveUserID, kind: .note, text: "Delivery could not be confirmed.", failed:true))
@@ -231,11 +233,13 @@ extension Account {
         guard busy, turnID.isEmpty || turn.string("id") == turnID else { return }
         finishedID = turn.string("id")
         if turn.string("status") == "failed" {
+            recordQuotaFailure(turn.object("error"))
             let error = turn.object("error").string("message").nonempty ?? "The task failed."
             transcript.put(Entry(id: "err-" + finishedID, kind: .note, text: error, failed: true))
         } else if turn.string("status") == "interrupted" {
             transcript.put(Entry(id: "end-" + finishedID, kind: .note, text: "Stopped."))
         }
+        if turn.string("status") == "completed", quotaFailedThread == threadID { quotaFailedThread = "" }
         endWork()
         lastUpdate = Date()
         didFinish?()

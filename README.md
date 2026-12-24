@@ -34,6 +34,14 @@ You’ll need macOS 14 or later and your own ChatGPT sessions. The app uses the 
 
 The app prepares context locally using the original request, recent visible messages, file paths reported by Codex, and recognized test commands. The destination receives the reviewed context as a new message and uses its own quota and workspace policies. Internal model state, tool approvals, raw terminal output, and attachments are excluded.
 
+## Usage limits and shared chats
+
+When Codex reports a usage limit, the chat shows **Review handoff**. The panel checks connected accounts and recommends an available account with reported capacity. It checks for unsent drafts and active edits in the same folder. Review the chosen account and summary, then confirm to send. An account with unknown usage is never recommended automatically.
+
+Open **Shared chats** in the sidebar to see conversations linked by handoffs, including multi-account chains. Each group lists its participants and opens each account’s own chat. Participant names use the local account alias or the part of the email before the @ sign. A replaced profile cannot open the old account’s chat.
+
+Right-click a recent chat to open it, review a handoff, rename it, reveal its project folder, or copy its chat ID. Right-click a chat message to copy its text or tool details.
+
 ## Storage
 
 The primary profile uses `~/.codex`. Other profiles use separate Codex state directories under `~/Library/Application Support/Codex Panel/Profiles/`. Codex can store credentials in an `auth.json` file inside the private profile directory. Keep profile directories out of Git. The profiles run under the same macOS user and therefore share that user’s operating-system permissions.

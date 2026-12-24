@@ -14,7 +14,7 @@ struct Sidebar: View {
                 Mark(size:33)
                 Text("Codex Panel").font(.system(size:18,weight:.bold)).tracking(-0.5)
             }.padding(.horizontal,20).padding(.bottom,20)
-            Button { panel.overview = true } label: {
+            Button { panel.showingShared = false; panel.overview = true } label: {
                 HStack(spacing:12) {
                     Image(systemName:"square.grid.2x2").font(.system(size:15,weight:.medium))
                     Text("All accounts").font(.system(size:13,weight:.medium))
@@ -23,6 +23,13 @@ struct Sidebar: View {
                     else { key(0) }
                 }.padding(.horizontal,11).frame(height:37)
             }.buttonStyle(FlatButton(active:panel.overview)).padding(.horizontal,11)
+            Button { panel.overview = false; panel.showingShared = true } label: {
+                HStack(spacing:12) {
+                    Image(systemName:"link").font(.system(size:15,weight:.medium))
+                    Text("Shared chats").font(.system(size:13,weight:.medium))
+                    Spacer()
+                }.padding(.horizontal,11).frame(height:37)
+            }.buttonStyle(FlatButton(active:panel.showingShared)).padding(.horizontal,11)
             HStack {
                 SectionTitle(text:"ACCOUNTS")
                 Spacer()
@@ -42,12 +49,12 @@ struct Sidebar: View {
                         else if item.unread { Circle().fill(item.tint).frame(width:8,height:8) }
                         else { key(item.id) }
                     }.padding(.horizontal,10).frame(height:51).frame(maxWidth:.infinity,alignment:.leading)
-                }.buttonStyle(FlatButton(active:!panel.overview && panel.selected == item.id, radius:11))
+                }.buttonStyle(FlatButton(active:!panel.overview && !panel.showingShared && panel.selected == item.id, radius:11))
                     .padding(.horizontal,11).padding(.vertical,1)
                     .help(item.identity?.email.nonempty ?? item.name)
             }
             Color.rule.frame(height:1).padding(.horizontal,20).padding(.top,16)
-            if account.status == .ready && !panel.overview { History(account:account).id(account.id) }
+            if account.status == .ready && !panel.overview && !panel.showingShared { History(panel:panel,account:account).id(account.id) }
             else { Spacer() }
             HStack(spacing:7) {
                 Image(systemName:"lock.shield").font(.system(size:13))
@@ -64,6 +71,7 @@ struct Sidebar: View {
 }
 
 struct History: View {
+    let panel: Panel
     let account: Account
     @State private var query = ""
     @State private var searching = false
@@ -86,11 +94,17 @@ struct History: View {
                         Button { Task { await account.open(chat) } } label: {
                             HStack(spacing:8) {
                                 Image(systemName:"bubble.left").font(.system(size:12)).foregroundStyle(Color.soft)
-                                Text(chat.title).font(.system(size:12.5)).lineLimit(1)
+                                VStack(alignment:.leading,spacing:3) {
+                                    Text(chat.title).font(.system(size:12.5)).lineLimit(1)
+                                    if let members = panel.participants(chat.id,in:account) {
+                                        Text(members).font(.system(size:10.5)).lineLimit(1).foregroundStyle(Color.muted)
+                                    }
+                                }
                                 Spacer(minLength:0)
-                            }.frame(height:31).padding(.horizontal,10)
+                            }.frame(minHeight:panel.participants(chat.id,in:account) == nil ? 31 : 42).padding(.horizontal,10)
                         }.buttonStyle(FlatButton(active:chat.id == account.threadID))
-                            .disabled(!account.free).help(chat.title + "\n" + chat.cwd.path)
+                            .help(chat.title + "\n" + chat.cwd.path)
+                            .contextMenu { ChatActions(panel:panel,account:account,chat:chat) }
                     }
                     if account.historyCursor != nil {
                         Button("Show more") { Task { await account.refreshHistory(more:true) } }
@@ -111,8 +125,8 @@ struct Header: View {
                 Spacer().frame(width:55)
                 IconButton("sidebar.left","Show sidebar") { panel.showSidebar = true }
             }
-            if panel.overview {
-                Label("All accounts", systemImage:"square.grid.2x2").font(.system(size:14,weight:.semibold))
+            if panel.overview || panel.showingShared {
+                Label(panel.showingShared ? "Shared chats" : "All accounts", systemImage:panel.showingShared ? "link" : "square.grid.2x2").font(.system(size:14,weight:.semibold))
                 Spacer()
                 Button("Back to chat") { panel.select(panel.selected) }.buttonStyle(.link)
             } else {
@@ -120,7 +134,12 @@ struct Header: View {
                     ProjectMenu(panel:panel,account:account)
                     if !account.threadName.isEmpty {
                         Text("/").foregroundStyle(Color.soft)
-                        Text(account.threadName).lineLimit(1).font(.system(size:13,weight:.medium)).foregroundStyle(Color.muted)
+                        VStack(alignment:.leading,spacing:3) {
+                            Text(account.threadName).lineLimit(1).font(.system(size:13,weight:.medium))
+                            if let participants = panel.participants(account.threadID,in:account) {
+                                Text(participants).font(.caption2).lineLimit(1)
+                            }
+                        }.foregroundStyle(Color.muted)
                     }
                     Spacer(minLength:5)
                     if !panel.neighbours.isEmpty {

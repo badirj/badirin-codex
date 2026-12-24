@@ -61,7 +61,10 @@ extension Account {
             progress = "Writing"
         case "error":
             if p["willRetry"] as? Bool == true { progress = "Reconnecting" }
-            else { transcript.put(Entry(id:"err-" + incoming, kind:.note, text:p.object("error").string("message"), failed:true)) }
+            else {
+                recordQuotaFailure(p.object("error"))
+                transcript.put(Entry(id:"err-" + incoming, kind:.note, text:p.object("error").string("message"), failed:true))
+            }
         default: break
         }
     }

@@ -11,6 +11,9 @@ struct ChatView: View {
                 Label("Account \(other) uses the same email address. Check the workspace.",systemImage:"person.2")
                     .font(.callout).padding(9).frame(maxWidth:.infinity).background(Color.orange.opacity(0.1))
             }
+            if account.quotaReached && !account.threadID.isEmpty && account.free && (account.hasDraft || !account.transcript.entries.isEmpty) {
+                QuotaBanner(panel:panel,account:account).id(account.version)
+            }
             if blank { Welcome(panel:panel,account:account) }
             else { Timeline(account:account).id(account.version) }
             if let decision = account.pending.first { RequestView(account:account,item:decision).id(decision.id) }
@@ -207,7 +210,15 @@ struct Timeline: View {
                             }.padding(.vertical,10)
                         }.foregroundStyle(Color.muted)
                     }
-                    ForEach(account.transcript.entries) { entry in MessageRow(item:entry).id(entry.id) }
+                    ForEach(account.transcript.entries) { entry in
+                        MessageRow(item:entry).id(entry.id)
+                            .contextMenu {
+                                Button("Copy text") { copyText(Handoff.split(entry.text)?.1 ?? entry.text) }
+                                if !entry.details.isEmpty {
+                                    Button("Copy details") { copyText(entry.details) }
+                                }
+                            }
+                    }
                     if account.busy || account.starting {
                         HStack(spacing:9) {
                             ProgressView().controlSize(.small)

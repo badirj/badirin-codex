@@ -6,6 +6,8 @@ import Observation
     var links: [TransferLink] = []
     var selected = 1
     var overview = false
+    var showingShared = false
+    var renameChat: Conversation?
     var account: Account { accounts[selected - 1] }
     var working: Int { accounts.filter { $0.busy || $0.starting }.count }
     var connected: Int { accounts.filter { $0.status == .ready }.count }
@@ -29,7 +31,7 @@ import Observation
         for item in accounts {
             item.didFinish = { [weak self, weak item] in
                 guard let self, let item else { return }
-                item.unread = self.overview || self.selected != item.id || !NSApp.isActive
+                item.unread = self.overview || self.showingShared || self.selected != item.id || !NSApp.isActive
             }
         }
     }
@@ -41,8 +43,9 @@ import Observation
     }
 
     func select(_ index: Int) {
-        guard (1...5).contains(index), !settings, !changes, !showingTransfer, !projectEntry else { return }
+        guard (1...5).contains(index), !settings, !changes, !showingTransfer, !projectEntry, renameChat == nil else { return }
         overview = false
+        showingShared = false
         selected = index
         account.unread = false
     }

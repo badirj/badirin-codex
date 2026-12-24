@@ -15,7 +15,8 @@ extension String {
 
 struct PanelError: LocalizedError {
     var message: String
-    init(_ message: String) { self.message = message }
+    let details: Object
+    init(_ message: String, details: Object = [:]) { self.message = message; self.details = details }
     var errorDescription: String? { message }
 }
 

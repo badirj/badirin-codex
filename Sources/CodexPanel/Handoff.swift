@@ -126,7 +126,7 @@ extension Panel {
     func transfer(from source: Account, to target: Account, context: String, prompt: String) async {
         guard source.id != target.id, source.free, target.free, !target.hasDraft, source.status == .ready,
               target.status == .ready, !context.trimmed.isEmpty, !prompt.trimmed.isEmpty else { return }
-        guard !accounts.contains(where:{ $0.id != source.id && ($0.starting || $0.busy) && !$0.readOnly && !source.readOnly && Runtime.overlaps($0.project,source.project) }) else { return }
+        guard handoffObstacle(from:source,to:target) == nil else { return }
         let from = ThreadRef(source)
         do { try Runtime.checkProject(source.project, runtime: source.runtime) }
         catch { source.notice = error.localizedDescription; showingTransfer = false; return }
@@ -136,7 +136,7 @@ extension Panel {
         target.readOnly = source.readOnly
         target.modelID = ""
         target.effort = ""
-        if let matched = target.models.first(where:{ $0.id == source.selectedModel?.id }) {
+        if let matched = handoffModel(from:source,to:target) {
             target.changeModel(matched)
             if matched.efforts.contains(source.effort) { target.effort = source.effort }
         }

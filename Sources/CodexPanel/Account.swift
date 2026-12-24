@@ -19,6 +19,10 @@ import Observation
     var loginLink: URL?
     var userCode = ""
     var usage: [Usage] = []
+    var defaultQuota: QuotaSnapshot?
+    var modelQuotas: [String: QuotaSnapshot] = [:]
+    var ordinaryUsageAllowed: Bool?
+    var quotaFailedThread = ""
     var loadingUsage = false
     var usageNote = ""
     var models: [CatalogModel] = []
@@ -207,16 +211,27 @@ import Observation
         defer { if current == epoch { loadingUsage = false } }
         do {
             let response = try await rpc.request("account/rateLimits/read", [:], timeout: 15)
-            if current == epoch { updateUsage(response.object("rateLimits")) }
+            if current == epoch {
+                ordinaryUsageAllowed = response["ordinaryUsageAllowed"] as? Bool
+                modelQuotas = [:]
+                for value in response.object("rateLimitsByLimitId").values {
+                    guard let bucket = value as? Object, let model = bucket.string("normalModelSlug").nonempty else { continue }
+                    modelQuotas[model] = QuotaSnapshot(bucket)
+                }
+                updateUsage(response.object("rateLimits"))
+            }
         } catch {
             if current == epoch { usageNote = "Usage could not be loaded." }
         }
     }
 
     func updateUsage(_ info: Object, partial: Bool = false) {
-        usage = ["primary","secondary"].compactMap { id in
-            Usage(info.object(id), id:id) ?? (partial ? usage.first(where:{ $0.id == id }) : nil)
+        if partial, let bucket = info.string("normalModelSlug").nonempty, info.string("limitId") != "codex" {
+            modelQuotas[bucket] = QuotaSnapshot(info, fallback:modelQuotas[bucket])
+            return
         }
+        defaultQuota = QuotaSnapshot(info,fallback:partial ? defaultQuota : nil)
+        usage = defaultQuota?.windows ?? []
         usageNote = usage.isEmpty ? "Codex returned no usage figures for this account." : ""
     }
 
@@ -332,6 +347,10 @@ import Observation
         historyCursor = nil
         historyNote = ""
         usage = []
+        defaultQuota = nil
+        modelQuotas = [:]
+        ordinaryUsageAllowed = nil
+        quotaFailedThread = ""
         usageNote = ""
         models = []
         modelID = ""

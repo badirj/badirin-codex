@@ -113,7 +113,7 @@ struct Framer {
         } else if let id = data["id"] as? Int, let (continuation, timer) = pending.removeValue(forKey: id) {
             timer.cancel()
             if let error = data["error"] as? Object {
-                continuation.resume(throwing: PanelError(error.string("message").nonempty ?? "The Codex request failed."))
+                continuation.resume(throwing: PanelError(error.string("message").nonempty ?? "The Codex request failed.", details:error))
             } else {
                 continuation.resume(returning: data.object("result"))
             }

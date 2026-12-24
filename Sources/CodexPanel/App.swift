@@ -35,13 +35,15 @@ import SwiftUI
         .commands {
             CommandGroup(replacing:.newItem) {
                 Button("New chat") { panel.select(panel.selected); panel.account.newChat() }
-                    .keyboardShortcut("n").disabled(!panel.account.free || panel.account.status != .ready || panel.showingTransfer || panel.settings || panel.projectEntry)
+                    .keyboardShortcut("n").disabled(!panel.account.free || panel.account.status != .ready || panel.showingTransfer || panel.settings || panel.projectEntry || panel.renameChat != nil)
                 Button("Choose project…") { panel.chooseProject() }.keyboardShortcut("o")
-                    .disabled(!panel.account.free || panel.overview || panel.account.status != .ready || panel.showingTransfer || panel.settings || panel.projectEntry)
+                    .disabled(!panel.account.free || panel.overview || panel.showingShared || panel.account.status != .ready || panel.showingTransfer || panel.settings || panel.projectEntry || panel.renameChat != nil)
             }
             CommandMenu("Accounts") {
-                Button("All accounts") { panel.overview = true }.keyboardShortcut("0")
-                    .disabled(panel.settings || panel.showingTransfer || panel.changes || panel.projectEntry)
+                Button("All accounts") { panel.showingShared = false; panel.overview = true }.keyboardShortcut("0")
+                    .disabled(panel.settings || panel.showingTransfer || panel.changes || panel.projectEntry || panel.renameChat != nil)
+                Button("Shared chats") { panel.overview = false; panel.showingShared = true }
+                    .disabled(panel.settings || panel.showingTransfer || panel.changes || panel.projectEntry || panel.renameChat != nil)
                 Divider()
                 ForEach(1...5, id:\.self) { id in
                     Button(panel.accounts[id-1].name) { panel.select(id) }
@@ -70,7 +72,8 @@ struct Root: View {
                 if !panel.account.notice.isEmpty && !panel.overview && panel.account.status != .offline {
                     Notice(account: panel.account)
                 }
-                if panel.overview { Overview(panel:panel) }
+                if panel.showingShared { SharedChatsView(panel:panel) }
+                else if panel.overview { Overview(panel:panel) }
                 else if panel.account.status == .ready {
                     ChatView(panel:panel,account:panel.account).id(panel.selected)
                 } else { LoginView(panel:panel,account:panel.account).id(panel.selected) }
@@ -81,6 +84,7 @@ struct Root: View {
         .sheet(isPresented:$panel.projectEntry) { ProjectEntry(panel:panel,account:panel.account) }
         .sheet(isPresented:$panel.settings) { ProfileSettings(account:panel.account) }
         .sheet(isPresented:$panel.showingTransfer) { TransferSheet(panel:panel,source:panel.account) }
+        .sheet(item:$panel.renameChat) { chat in RenameChatSheet(account:panel.account,chat:chat) }
         .sheet(isPresented:$panel.changes) { ChangesView(account:panel.account) }
         .alert("Two tasks in the same folder",isPresented:Binding(get:{ panel.conflict != nil },set:{ if !$0 { panel.conflict = nil } })) {
             Button("Cancel",role:.cancel) {}

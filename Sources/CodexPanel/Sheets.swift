@@ -87,18 +87,22 @@ struct TransferSheet: View {
     @State private var selection = 0
     @State private var preparing = true
     @State private var sending = false
+    @State private var checkingQuota = false
 
     var options: [Account] {
         panel.accounts.filter { $0.id != source.id && $0.status == .ready }
     }
     var target: Account? { options.first(where: { $0.id == selection }) }
+    var recommendedID: Int? { source.quotaReached ? panel.recommendHandoff(from:source)?.id : nil }
+
+    func optionLabel(_ item: Account) -> String {
+        let title = "\(item.id) · \(item.identity?.email.nonempty ?? item.name)"
+        if let blocked = obstacle(item) { return title + " — " + blocked }
+        if let remaining = panel.handoffRemaining(from:source,to:item) { return title + " — \(remaining)% remaining" }
+        return title + (source.quotaReached ? " — Usage unknown" : "")
+    }
     func obstacle(_ account: Account) -> String? {
-        if !account.free { return "Task running" }
-        if account.hasDraft { return "Unsent draft" }
-        if panel.accounts.contains(where:{ $0.id != source.id && ($0.starting || $0.busy) && !$0.readOnly && !source.readOnly && Runtime.overlaps($0.project,source.project) }) {
-            return "Another account is working in this folder"
-        }
-        return nil
+        panel.handoffObstacle(from:source,to:account)
     }
     var body: some View {
         VStack(alignment:.leading,spacing:15) {
@@ -117,9 +121,18 @@ struct TransferSheet: View {
                     Picker("Destination account",selection:$selection) {
                         Text("Choose an account").tag(0)
                         ForEach(options) { item in
-                            Text("\(item.id) · \(item.identity?.email.nonempty ?? item.name)").tag(item.id)
+                            Text(optionLabel(item)).tag(item.id)
                         }
                     }.labelsHidden().frame(maxWidth:.infinity)
+                }
+            }
+            if source.quotaReached {
+                if checkingQuota { ProgressView("Checking account usage…").controlSize(.small) }
+                else if let recommended = panel.recommendHandoff(from:source) {
+                    Label("Recommended: " + recommended.shortName,systemImage:"gauge.medium")
+                        .foregroundStyle(Color.accentInk)
+                } else {
+                    Text("No available account has confirmed remaining usage.").foregroundStyle(Color.muted)
                 }
             }
             if let target, let reason = obstacle(target) { Text(reason).foregroundStyle(.orange) }
@@ -156,9 +169,21 @@ struct TransferSheet: View {
                 }
             }
         }.padding(24).frame(width:660).background(Color.canvas)
+        .onChange(of:recommendedID) { _, value in
+            if selection == 0, let value { selection = value }
+        }
         .task {
-            selection = options.first(where:{ obstacle($0) == nil })?.id ?? options.first?.id ?? 0
-            context = await source.prepareHandoff()
+            if source.quotaReached {
+                checkingQuota = true
+                async let quota: Void = panel.refreshHandoffUsage()
+                context = await source.prepareHandoff()
+                _ = await quota
+                checkingQuota = false
+                if selection == 0 { selection = panel.recommendHandoff(from:source)?.id ?? 0 }
+            } else {
+                selection = options.first(where:{ obstacle($0) == nil })?.id ?? options.first?.id ?? 0
+                context = await source.prepareHandoff()
+            }
             if !source.draft.trimmed.isEmpty { prompt = Handoff.redact(source.draft) }
             preparing = false
         }

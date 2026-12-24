@@ -44,6 +44,19 @@ final class ScreenTests: XCTestCase {
         lab.services[0].finish()
         try await capture(Root(panel:p),"chat",width:950,height:660)
         try await capture(TransferSheet(panel:p,source:p.account),"transfer",width:660,height:620)
+        let source = p.account
+        let target = p.accounts[1]
+        target.threadID = "linked-example"
+        if let from = ThreadRef(source), let to = ThreadRef(target) {
+            p.remember(from,to)
+        }
+        target.saveAlias("Design")
+        p.showingShared = true
+        try await capture(Root(panel:p),"shared-chats",dark:true)
+        p.showingShared = false
+        source.ordinaryUsageAllowed = false
+        target.updateUsage(["primary":["usedPercent":38]])
+        try await capture(Root(panel:p),"quota-banner",width:950,height:660)
         p.overview = true
         try await capture(Root(panel:p),"overview",dark:true)
     }

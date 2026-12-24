@@ -48,6 +48,7 @@ extension Panel {
 
     func navigate(to ref: ThreadRef) async {
         let origin = account
+        let fromShared = showingShared
         guard let dest = accounts.first(where:{ $0.id == ref.slot }),
               dest.status == .ready, let client = dest.service, ref.profile == ThreadRef.fingerprint(dest)
         else {
@@ -66,7 +67,7 @@ extension Panel {
             guard let chat = Conversation(response.object("thread")), chat.id == ref.thread else {
                 throw PanelError("Linked chat was not found.")
             }
-            guard account === origin, !overview, dest.free, !dest.hasDraft, dest.version == version,
+            guard account === origin, showingShared == fromShared, !overview, dest.free, !dest.hasDraft, dest.version == version,
                   current == dest.epoch, ref.profile == ThreadRef.fingerprint(dest) else { return }
             select(dest.id)
             await dest.open(chat)
