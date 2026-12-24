@@ -30,7 +30,7 @@ final class ScreenTests: XCTestCase {
         await p.account.connect()
         await p.account.fetchModels()
         p.account.models = [CatalogModel(["model":"demo","displayName":"Codex","supportedReasoningEfforts":[["reasoningEffort":"high"]],"defaultReasoningEffort":"high"])!]
-        p.account.history = ["Arama ekranını iyileştir","Performans testlerini çalıştır","Panel tasarımı"].enumerated().map {
+        p.account.history = ["Improve search","Run performance tests","Panel design"].enumerated().map {
             Conversation(["id":"chat-\($0.offset)","preview":$0.element,"cwd":"/tmp"])!
         }
         try await capture(Root(panel:p),"welcome")
@@ -38,9 +38,9 @@ final class ScreenTests: XCTestCase {
         try await capture(Root(panel:p),"login",dark:true,width:950,height:660)
         await lab.prepare()
         p.select(1)
-        p.account.draft = "Arama alanını hızlandır ve filtreleri test et."
+        p.account.draft = "Speed up search and test the filters."
         await p.account.post()
-        lab.services[0].delta("Arama sonuçlarını sayfaladım ve gereksiz istekleri durdurdum. **Filtreler** için üç test eklendi.")
+        lab.services[0].delta("Added paginated search and three **filter** tests.")
         lab.services[0].finish()
         try await capture(Root(panel:p),"chat",width:950,height:660)
         try await capture(TransferSheet(panel:p,source:p.account),"transfer",width:660,height:620)

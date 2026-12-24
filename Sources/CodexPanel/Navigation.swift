@@ -8,7 +8,7 @@ struct Sidebar: View {
         VStack(alignment:.leading,spacing:0) {
             HStack(spacing:9) {
                 Spacer()
-                IconButton("sidebar.left","Kenar çubuğunu gizle") { panel.showSidebar = false }
+                IconButton("sidebar.left","Hide sidebar") { panel.showSidebar = false }
             }.frame(height:46).padding(.trailing,9)
             HStack(spacing:10) {
                 Mark(size:33)
@@ -17,16 +17,16 @@ struct Sidebar: View {
             Button { panel.overview = true } label: {
                 HStack(spacing:12) {
                     Image(systemName:"square.grid.2x2").font(.system(size:15,weight:.medium))
-                    Text("Tüm hesaplar").font(.system(size:13,weight:.medium))
+                    Text("All accounts").font(.system(size:13,weight:.medium))
                     Spacer()
-                    if panel.working > 0 { SmallTag(title:"\(panel.working) aktif", color:.accentInk) }
+                    if panel.working > 0 { SmallTag(title:"\(panel.working) active", color:.accentInk) }
                     else { key(0) }
                 }.padding(.horizontal,11).frame(height:37)
             }.buttonStyle(FlatButton(active:panel.overview)).padding(.horizontal,11)
             HStack {
-                SectionTitle(text:"HESAPLAR")
+                SectionTitle(text:"ACCOUNTS")
                 Spacer()
-                Text("\(panel.connected) / 5 bağlı").font(.system(size:11)).foregroundStyle(Color.soft)
+                Text("\(panel.connected) / 5 connected").font(.system(size:11)).foregroundStyle(Color.soft)
             }.padding(.horizontal,21).padding(.top,20).padding(.bottom,7)
             ForEach(panel.accounts) { item in
                 Button { panel.select(item.id) } label: {
@@ -51,9 +51,9 @@ struct Sidebar: View {
             else { Spacer() }
             HStack(spacing:7) {
                 Image(systemName:"lock.shield").font(.system(size:13))
-                Text("Yerel Codex bağlantısı").font(.system(size:11.5,weight:.medium))
+                Text("Local Codex connection").font(.system(size:11.5,weight:.medium))
                 Spacer()
-                IconButton("gearshape","Hesap ayarları  ⌘,") { panel.settings = true }
+                IconButton("gearshape","Account settings  ⌘,") { panel.settings = true }
             }.foregroundStyle(Color.muted).padding(.leading,20).padding(.trailing,10).padding(.bottom,11)
         }
     }
@@ -70,16 +70,16 @@ struct History: View {
     var body: some View {
         VStack(spacing:4) {
             HStack(spacing:0) {
-                SectionTitle(text:"SOHBETLER")
+                SectionTitle(text:"CHATS")
                 Spacer()
-                IconButton("magnifyingglass","Yüklenen sohbetlerde ara") { searching.toggle(); query = "" }
-                IconButton("arrow.clockwise","Sohbetleri yenile") { Task { await account.refreshHistory() } }
+                IconButton("magnifyingglass","Search loaded chats") { searching.toggle(); query = "" }
+                IconButton("arrow.clockwise","Refresh chats") { Task { await account.refreshHistory() } }
             }.padding(.leading,21).padding(.trailing,12).padding(.top,7)
-            if searching { TextField("Sohbet ara",text:$query).textFieldStyle(.roundedBorder).padding(.horizontal,14) }
+            if searching { TextField("Search chats",text:$query).textFieldStyle(.roundedBorder).padding(.horizontal,14) }
             ScrollView {
                 LazyVStack(alignment:.leading,spacing:2) {
                     if account.history.isEmpty {
-                        Text(account.loadingHistory ? "Yükleniyor…" : account.historyNote.nonempty ?? "Sohbetlerin burada görünecek.")
+                        Text(account.loadingHistory ? "Loading…" : account.historyNote.nonempty ?? "Your chats will appear here.")
                             .font(.system(size:12)).foregroundStyle(Color.soft).padding(.horizontal,10).padding(.top,4)
                     }
                     ForEach(account.history.filter { query.isEmpty || $0.title.localizedCaseInsensitiveContains(query) }) { chat in
@@ -93,7 +93,7 @@ struct History: View {
                             .disabled(!account.free).help(chat.title + "\n" + chat.cwd.path)
                     }
                     if account.historyCursor != nil {
-                        Button("Daha fazla göster") { Task { await account.refreshHistory(more:true) } }
+                        Button("Show more") { Task { await account.refreshHistory(more:true) } }
                             .buttonStyle(.link).padding(8).disabled(account.loadingHistory)
                     }
                 }.padding(.horizontal,11)
@@ -109,12 +109,12 @@ struct Header: View {
         HStack(spacing:9) {
             if !panel.showSidebar {
                 Spacer().frame(width:55)
-                IconButton("sidebar.left","Kenar çubuğunu göster") { panel.showSidebar = true }
+                IconButton("sidebar.left","Show sidebar") { panel.showSidebar = true }
             }
             if panel.overview {
-                Label("Tüm hesaplar", systemImage:"square.grid.2x2").font(.system(size:14,weight:.semibold))
+                Label("All accounts", systemImage:"square.grid.2x2").font(.system(size:14,weight:.semibold))
                 Spacer()
-                Button("Panele dön") { panel.select(panel.selected) }.buttonStyle(.link)
+                Button("Back to chat") { panel.select(panel.selected) }.buttonStyle(.link)
             } else {
                 if account.status == .ready {
                     ProjectMenu(panel:panel,account:account)
@@ -126,25 +126,25 @@ struct Header: View {
                     if !panel.neighbours.isEmpty {
                         Menu {
                             ForEach(panel.neighbours,id:\.0.id) { link, ref, forward in
-                                Button((forward ? "Devamı" : "Önceki sohbet") + " · Hesap \(ref.slot) · " + link.date.formatted(date:.abbreviated,time:.shortened)) {
+                                Button((forward ? "Continuation" : "Previous chat") + " · Account \(ref.slot) · " + link.date.formatted(date:.abbreviated,time:.shortened)) {
                                     Task { await panel.navigate(to:ref) }
                                 }
                             }
                         } label: { Image(systemName:"link").frame(width:24,height:28) }
-                        .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help("Bağlı sohbetler")
+                        .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help("Linked chats")
                     }
                     if !account.diff.isEmpty {
-                        IconButton("plus.forwardslash.minus","Değişiklikleri göster") { panel.changes = true }
+                        IconButton("plus.forwardslash.minus","Show changes") { panel.changes = true }
                     }
                     if !account.transcript.entries.isEmpty {
                         Button { panel.showingTransfer = true } label: {
-                            Label("Devret",systemImage:"arrow.left.arrow.right").font(.system(size:12,weight:.medium))
+                            Label("Handoff",systemImage:"arrow.left.arrow.right").font(.system(size:12,weight:.medium))
                                 .padding(.horizontal,9).frame(height:31)
-                        }.buttonStyle(FlatButton()).disabled(!account.free).help("Sohbeti başka bir hesapta sürdür")
+                        }.buttonStyle(FlatButton()).disabled(!account.free).help("Continue this chat on another account")
                     }
-                    IconButton("square.and.pencil","Yeni sohbet  ⌘N") { account.newChat() }.disabled(!account.free)
+                    IconButton("square.and.pencil","New chat  ⌘N") { account.newChat() }.disabled(!account.free)
                 } else {
-                    Text("Hesap \(account.id)").font(.system(size:14,weight:.medium)); Spacer()
+                    Text("Account \(account.id)").font(.system(size:14,weight:.medium)); Spacer()
                 }
                 Color.rule.frame(width:1,height:21).padding(.horizontal,3)
                 Button { panel.settings = true } label: {
@@ -152,7 +152,7 @@ struct Header: View {
                         Avatar(account:account,size:28)
                         Image(systemName:"chevron.down").font(.system(size:10,weight:.semibold)).foregroundStyle(Color.soft)
                     }.padding(5)
-                }.buttonStyle(FlatButton()).help("Hesap ayarları ve kullanım")
+                }.buttonStyle(FlatButton()).help("Account settings and usage")
             }
         }.padding(.horizontal,20).frame(height:58)
     }
@@ -163,8 +163,8 @@ struct ProjectMenu: View {
     let account: Account
     var body: some View {
         Menu {
-            Button("Proje klasörü seç…") { panel.chooseProject() }
-            Button("Finder’da göster") {
+            Button("Choose project folder…") { panel.chooseProject() }
+            Button("Show in Finder") {
                 if account.project.path == account.runtime.workspace(account.id).path { try? account.runtime.prepareWorkspace(account.id) }
                 do {
                     try Runtime.checkProject(account.project, runtime: account.runtime)
@@ -172,14 +172,14 @@ struct ProjectMenu: View {
                 } catch { account.notice = error.localizedDescription }
             }
             Divider()
-            Button("Hesaba özel klasör") { account.selectProject(account.runtime.workspace(account.id)) }
+            Button("Account workspace") { account.selectProject(account.runtime.workspace(account.id)) }
             ForEach(account.recent, id:\.path) { folder in
                 Button(folder.path.abbreviated) { account.selectProject(folder) }
             }
         } label: {
             HStack(spacing:8) {
                 Image(systemName:"folder").foregroundStyle(Color.muted)
-                Text(account.project.path == account.runtime.workspace(account.id).path ? "Kişisel klasör" : account.project.lastPathComponent)
+                Text(account.project.path == account.runtime.workspace(account.id).path ? "Personal workspace" : account.project.lastPathComponent)
                     .font(.system(size:13,weight:.semibold)).lineLimit(1).truncationMode(.middle)
                 Image(systemName:"chevron.down").font(.system(size:10,weight:.semibold)).foregroundStyle(Color.muted)
             }.frame(height:30)

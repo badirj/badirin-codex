@@ -80,7 +80,7 @@ struct Runtime {
         let attrs = try fm.attributesOfItem(atPath: dir.path)
         guard attrs[.type] as? FileAttributeType == .typeDirectory,
               (attrs[.ownerAccountID] as? NSNumber)?.uint32Value == getuid() else {
-            throw PanelError("Güvenli bir profil klasörü açılamadı. \(dir.lastPathComponent) yolunu kontrol et.")
+            throw PanelError("Could not open a secure profile folder. Check \(dir.lastPathComponent).")
         }
         if (attrs[.posixPermissions] as? NSNumber)?.intValue != 0o700 {
             try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
@@ -108,7 +108,7 @@ struct Runtime {
         let fm = FileManager.default
         var directory: ObjCBool = false
         guard fm.fileExists(atPath: url.path, isDirectory: &directory), directory.boolValue,
-              fm.isReadableFile(atPath: url.path) else { throw PanelError("Proje klasörü açılamadı. Başka bir klasör seç.") }
+              fm.isReadableFile(atPath: url.path) else { throw PanelError("Could not open this project folder. Choose another folder.") }
         let path = url.resolvingSymlinksInPath().standardizedFileURL.path
         let privatePaths = [runtime.home, runtime.root.appendingPathComponent("Profiles")]
         guard path != "/", path != fm.homeDirectoryForCurrentUser.path,
@@ -116,7 +116,7 @@ struct Runtime {
                   let other = $0.resolvingSymlinksInPath().standardizedFileURL.path
                   return other == path || other.hasPrefix(path + "/") || path.hasPrefix(other + "/")
               }) else {
-            throw PanelError("Hesap verilerini korumak için yalnızca proje klasörünü seç.")
+            throw PanelError("Select a project folder outside account storage.")
         }
     }
 

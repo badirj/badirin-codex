@@ -17,7 +17,7 @@ extension Account {
                 .filter { seen.insert($0.id).inserted }
             historyCursor = result["nextCursor"] as? String
         } catch {
-            if current == epoch { historyNote = "Geçmiş alınamadı. Yenilemeyi dene." }
+            if current == epoch { historyNote = "Chat history could not be loaded. Try refreshing." }
         }
     }
 
@@ -50,7 +50,7 @@ extension Account {
     func newChat() {
         guard free else { return }
         guard !hasDraft else {
-            notice = "Yeni sohbete geçmeden önce açık taslağı gönder veya temizle."
+            notice = "Send or clear your draft before starting a new chat."
             return
         }
         resetThread()
@@ -67,7 +67,7 @@ extension Account {
                 return
             }
             if !threadID.isEmpty {
-                guard !hasDraft else { throw PanelError("Projeyi değiştirmeden önce açık taslağı gönder veya temizle.") }
+                guard !hasDraft else { throw PanelError("Send or clear your draft before changing projects.") }
                 resetThread()
             }
             project = url
@@ -80,7 +80,7 @@ extension Account {
     func open(_ conversation: Conversation) async {
         guard free, status == .ready, threadID != conversation.id else { return }
         guard !hasDraft else {
-            notice = "Başka bir sohbet açmadan önce açık taslağı gönder veya temizle."
+            notice = "Send or clear your draft before opening another chat."
             return
         }
         resetThread()
@@ -118,7 +118,7 @@ extension Account {
         let current = epoch
         let key = version
         notice = ""
-        progress = "Sohbet hazırlanıyor"
+        progress = "Preparing chat"
         starting = true
         var submitted = false
         do {
@@ -127,7 +127,7 @@ extension Account {
             let check = try await rpc.call("account/read", ["refreshToken": false])
             guard epoch == current, key == version else { return }
             guard Identity(check.object("account")) == expected else {
-                breakConnection("Hesap bilgileri değişti. Mesaj gönderilmedi. Yeniden bağlan.")
+                breakConnection("The account changed before sending. Reconnect and try again.")
                 return
             }
             if !resumed {
@@ -149,14 +149,14 @@ extension Account {
                       info.object("sandbox").string("type") == (readOnly ? "readOnly" : "workspaceWrite"),
                       info.string("approvalsReviewer") == "user",
                       ["on-request", "untrusted"].contains(info.string("approvalPolicy")) else {
-                    throw PanelError("Sohbetin izin ayarları doğrulanamadı. Yeni bir sohbet aç.")
+                    throw PanelError("Chat permissions could not be verified. Start a new chat.")
                 }
                 if thread.object("status").string("type") == "active" {
-                    throw PanelError("Bu sohbet başka bir yerde çalışıyor. Bitmesini bekle veya yeni sohbet aç.")
+                    throw PanelError("This chat is running elsewhere. Wait for it to finish or start a new chat.")
                 }
                 threadID = identifier
                 resumed = true
-                if threadName.isEmpty { threadName = String(text.prefix(72)).nonempty ?? "Görsel" }
+                if threadName.isEmpty { threadName = String(text.prefix(72)).nonempty ?? "Image" }
                 if modelID.isEmpty { modelID = info.string("model") }
                 if effort.isEmpty { effort = info.string("reasoningEffort") }
             }
@@ -175,11 +175,11 @@ extension Account {
             busy = true
             diff = ""
             startedAt = Date()
-            progress = "Düşünüyor"
+            progress = "Thinking"
             let reply = try await rpc.call("turn/start", params)
             guard current == epoch, key == version else { return }
             let turn = reply.object("turn")
-            guard !turn.string("id").isEmpty else { throw PanelError("Codex çalışma kimliği döndürmedi.") }
+            guard !turn.string("id").isEmpty else { throw PanelError("Codex did not return a turn ID.") }
             if Handoff.split(text) != nil {
                 let title = threadName
                 let thread = threadID
@@ -194,7 +194,7 @@ extension Account {
             guard current == epoch, key == version else { return }
             if submitted, turnID.isEmpty {
                 if draft.isEmpty { draft = text; images = photos }
-                transcript.put(Entry(id: liveUserID, kind: .note, text: "Gönderim doğrulanamadı.", failed:true))
+                transcript.put(Entry(id: liveUserID, kind: .note, text: "Delivery could not be confirmed.", failed:true))
             }
             if turnID.isEmpty { endWork() } else { starting = false }
             notice = error.localizedDescription
@@ -231,10 +231,10 @@ extension Account {
         guard busy, turnID.isEmpty || turn.string("id") == turnID else { return }
         finishedID = turn.string("id")
         if turn.string("status") == "failed" {
-            let error = turn.object("error").string("message").nonempty ?? "İşlem tamamlanamadı."
+            let error = turn.object("error").string("message").nonempty ?? "The task failed."
             transcript.put(Entry(id: "err-" + finishedID, kind: .note, text: error, failed: true))
         } else if turn.string("status") == "interrupted" {
-            transcript.put(Entry(id: "end-" + finishedID, kind: .note, text: "Durduruldu."))
+            transcript.put(Entry(id: "end-" + finishedID, kind: .note, text: "Stopped."))
         }
         endWork()
         lastUpdate = Date()

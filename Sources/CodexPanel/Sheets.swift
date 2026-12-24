@@ -27,21 +27,21 @@ struct RequestView: View {
                             question(item.questions[index])
                         }
                     } else {
-                        Text(details.nonempty ?? "Ayrıntılar alınamadığı için istek onaylanamaz.")
+                        Text(details.nonempty ?? "Approval details are unavailable.")
                             .font(.system(size:12,design:.monospaced)).textSelection(.enabled)
                     }
                 }.frame(maxWidth:.infinity,alignment:.leading)
             }.frame(maxHeight:160)
             HStack {
-                if account.pending.count > 1 { Text("\(account.pending.count) istek").foregroundStyle(Color.muted) }
+                if account.pending.count > 1 { Text("\(account.pending.count) requests").foregroundStyle(Color.muted) }
                 Spacer()
-                Button(item.isInput ? "Atla" : "Reddet") { account.decide(item,allow:false) }
-                Button(item.isInput ? "Gönder" : item.isPermission ? "Bu tur için izin ver" : "Bir kez izin ver") {
+                Button(item.isInput ? "Skip" : "Decline") { account.decide(item,allow:false) }
+                Button(item.isInput ? "Send" : item.isPermission ? "Allow for this turn" : "Allow once") {
                     account.decide(item,allow:true,answers:answers)
                 }.buttonStyle(Primary())
                     .disabled(!canApprove)
                 if account.busy {
-                    Button("Görevi durdur") { Task { await account.interrupt() } }
+                    Button("Stop task") { Task { await account.interrupt() } }
                         .disabled(account.turnID.isEmpty || account.interrupting)
                 }
             }
@@ -60,8 +60,8 @@ struct RequestView: View {
                     Label(label,systemImage:answers[id] == label ? "checkmark.circle.fill" : "circle").padding(5)
                 }.buttonStyle(FlatButton(active:answers[id] == label)).help(options[index].string("description"))
             }
-            if q["isSecret"] as? Bool == true { SecureField("Yanıt",text:binding) }
-            else { TextField("Yanıt",text:binding) }
+            if q["isSecret"] as? Bool == true { SecureField("Answer",text:binding) }
+            else { TextField("Answer",text:binding) }
         }
     }
 }
@@ -70,7 +70,7 @@ struct ChangesView: View {
     let account: Account
     var body: some View {
         VStack(alignment:.leading,spacing:12) {
-            SheetHeader(title:"Son turdaki değişiklikler",icon:"doc.badge.plus")
+            SheetHeader(title:"Changes from the last turn",icon:"doc.badge.plus")
             ScrollView([.vertical,.horizontal]) {
                 Text(account.diff).font(.system(size:12,design:.monospaced)).textSelection(.enabled)
             }.frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.topLeading)
@@ -93,29 +93,29 @@ struct TransferSheet: View {
     }
     var target: Account? { options.first(where: { $0.id == selection }) }
     func obstacle(_ account: Account) -> String? {
-        if !account.free { return "Görevi sürüyor" }
-        if account.hasDraft { return "Taslak var" }
+        if !account.free { return "Task running" }
+        if account.hasDraft { return "Unsent draft" }
         if panel.accounts.contains(where:{ $0.id != source.id && ($0.starting || $0.busy) && !$0.readOnly && !source.readOnly && Runtime.overlaps($0.project,source.project) }) {
-            return "Bu klasörde çalışan başka bir hesap var"
+            return "Another account is working in this folder"
         }
         return nil
     }
     var body: some View {
         VStack(alignment:.leading,spacing:15) {
-            SheetHeader(title:"Başka bir hesapta devam et",icon:"arrow.left.arrow.right")
+            SheetHeader(title:"Continue on another account",icon:"arrow.left.arrow.right")
             HStack(spacing:12) {
                 Avatar(account:source)
                 VStack(alignment:.leading,spacing:3) {
                     Text(source.name).lineLimit(1).truncationMode(.middle).fontWeight(.medium)
-                    Text("Mevcut sohbet").font(.caption).foregroundStyle(Color.muted)
+                    Text("Current chat").font(.caption).foregroundStyle(Color.muted)
                 }.frame(maxWidth:206,alignment:.leading)
                 Image(systemName:"arrow.right").foregroundStyle(Color.soft)
                 if options.isEmpty {
-                    Text("Önce başka bir hesap bağla.").foregroundStyle(Color.muted)
+                    Text("Connect another account first.").foregroundStyle(Color.muted)
                     Spacer()
                 } else {
-                    Picker("Hedef hesap",selection:$selection) {
-                        Text("Hesap seç").tag(0)
+                    Picker("Destination account",selection:$selection) {
+                        Text("Choose an account").tag(0)
                         ForEach(options) { item in
                             Text("\(item.id) · \(item.identity?.email.nonempty ?? item.name)").tag(item.id)
                         }
@@ -124,28 +124,28 @@ struct TransferSheet: View {
             }
             if let target, let reason = obstacle(target) { Text(reason).foregroundStyle(.orange) }
             Label(source.project.path.abbreviated,systemImage:"folder").foregroundStyle(Color.muted).lineLimit(1).truncationMode(.middle).help(source.project.path)
-            Text("Hedef hesap bu proje klasöründe çalışabilecek. Yeni sohbet aşağıdaki özet ve isteğinle başlar. Paylaşma yetkini kontrol et ve özel bilgileri çıkar.")
+            Text("The destination account can work in this project folder. Review what you’re sharing and remove private details before continuing.")
                 .font(.callout).foregroundStyle(Color.muted).lineSpacing(3).fixedSize(horizontal:false,vertical:true)
             HStack {
-                SectionTitle(text:"DEVİR ÖZETİ")
+                SectionTitle(text:"HANDOFF SUMMARY")
                 Spacer()
                 if preparing { ProgressView().controlSize(.small) }
-                else { Text("\(context.count) karakter").font(.caption).foregroundStyle(Color.soft); CopyButton(value:context) }
+                else { Text("\(context.count) characters").font(.caption).foregroundStyle(Color.soft); CopyButton(value:context) }
             }
             TextEditor(text:$context).font(.system(size:13)).scrollContentBackground(.hidden).padding(10)
                 .frame(height:205).background(Color.surface,in:RoundedRectangle(cornerRadius:10))
                 .overlay(RoundedRectangle(cornerRadius:10).stroke(Color.rule)).disabled(preparing)
-            SectionTitle(text:"YENİ İSTEK")
+            SectionTitle(text:"NEXT REQUEST")
             TextEditor(text:$prompt).font(.system(size:13)).scrollContentBackground(.hidden).padding(8)
                 .frame(height:61).background(Color.surface,in:RoundedRectangle(cornerRadius:10))
                 .overlay(RoundedRectangle(cornerRadius:10).stroke(Color.rule))
             HStack {
-                Button("Vazgeç") { panel.showingTransfer = false }
+                Button("Cancel") { panel.showingTransfer = false }
                 Spacer()
                 if options.isEmpty, let empty = panel.accounts.first(where: { $0.status == .vacant }) {
-                    Button("Hesap bağla") { panel.showingTransfer = false; panel.select(empty.id) }.buttonStyle(Primary())
+                    Button("Connect account") { panel.showingTransfer = false; panel.select(empty.id) }.buttonStyle(Primary())
                 } else {
-                    Button("Aktar ve devam et") {
+                    Button("Hand off and continue") {
                         guard let target else { return }
                         sending = true
                         Task {
@@ -174,18 +174,18 @@ struct ProjectEntry: View {
     @FocusState private var focused: Bool
     var body: some View {
         VStack(alignment:.leading,spacing:14) {
-            SheetHeader(title:"Proje klasörü seç",icon:"folder")
-            TextField("Örn. ~/Documents/GitHub/codex-manager",text:$path)
+            SheetHeader(title:"Choose project folder",icon:"folder")
+            TextField("~/Documents/Projects/my-project",text:$path)
                 .textFieldStyle(.roundedBorder).focused($focused).onSubmit(select)
-                .accessibilityLabel("Proje klasörü yolu")
+                .accessibilityLabel("Project folder path")
             if !issue.isEmpty { Text(issue).foregroundStyle(.orange) }
             HStack {
-                Button("Finder’dan seç…") {
+                Button("Browse in Finder…") {
                     dismiss()
                     DispatchQueue.main.asyncAfter(deadline:.now() + 0.3) { panel.browseProject() }
                 }
                 Spacer()
-                Button("Klasörü aç",action:select).buttonStyle(Primary()).keyboardShortcut(.defaultAction)
+                Button("Open folder",action:select).buttonStyle(Primary()).keyboardShortcut(.defaultAction)
                     .disabled(path.trimmed.isEmpty)
             }
         }.padding(22).frame(width:535).background(Color.canvas)
@@ -193,7 +193,7 @@ struct ProjectEntry: View {
     }
     func select() {
         let expanded = (path.trimmed as NSString).expandingTildeInPath
-        guard expanded.hasPrefix("/") else { issue = "Klasörün tam yolunu gir."; return }
+        guard expanded.hasPrefix("/") else { issue = "Enter the full path to the folder."; return }
         account.selectProject(URL(fileURLWithPath:expanded,isDirectory:true).standardizedFileURL)
         issue = account.notice
         if issue.isEmpty { dismiss() }

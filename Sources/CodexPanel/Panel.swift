@@ -65,8 +65,8 @@ import Observation
         picker.canChooseDirectories = true
         picker.canChooseFiles = false
         picker.canCreateDirectories = true
-        picker.prompt = "Projeyi seç"
-        picker.message = item.threadID.isEmpty ? "Codex bu klasörde çalışacak." : "Klasörü değiştirmek yeni bir sohbet açar."
+        picker.prompt = "Select project"
+        picker.message = item.threadID.isEmpty ? "Codex will work in this folder." : "Changing folders starts a new chat."
         if picker.runModal() == .OK, let url = picker.url { item.selectProject(url) }
     }
 
@@ -80,7 +80,7 @@ import Observation
     func send(_ item: Account) {
         if let other = conflicts(with:item) {
             conflictAccount = item
-            conflict = "Hesap \(other.id) burada çalışıyor. İki hesap aynı dosyayı değiştirirse düzenlemeler çakışabilir. Ayrı bir proje klasörü veya Git worktree seçebilirsin."
+            conflict = "Account \(other.id) is working here. Edits to the same files may conflict. Use a separate folder or Git worktree for independent changes."
         } else { Task { await item.post() } }
     }
 

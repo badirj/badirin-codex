@@ -82,14 +82,14 @@ final class WireTests: XCTestCase {
         }
         await a.connect(); await b.connect()
         XCTAssertEqual(p.connected,2,a.notice + b.notice)
-        a.draft = "Test soru"
+        a.draft = "Test question"
         await a.post()
         try await waitForReply(a)
-        XCTAssertEqual(a.transcript.entries.map(\.text),["Test soru","Yerel test tamam."])
+        XCTAssertEqual(a.transcript.entries.map(\.text),["Test question","Local test complete."])
         let context = await a.prepareHandoff()
-        await p.transfer(from:a,to:b,context:context,prompt:"Devam")
+        await p.transfer(from:a,to:b,context:context,prompt:"Continue")
         try await waitForReply(b)
-        XCTAssertEqual(b.transcript.entries.last?.text,"Devir geldi.")
+        XCTAssertEqual(b.transcript.entries.last?.text,"Handoff received.")
         XCTAssertEqual(b.project.path,a.project.path)
         XCTAssertNotEqual(a.threadID,b.threadID)
         try await Task.sleep(for:.milliseconds(500))
@@ -99,9 +99,9 @@ final class WireTests: XCTestCase {
         try await Task.sleep(for:.milliseconds(180))
         await b.open(thread)
         XCTAssertTrue(b.notice.isEmpty, b.notice)
-        XCTAssertEqual(b.transcript.entries.last?.text,"Devir geldi.")
-        XCTAssertEqual(Handoff.split(b.transcript.entries.first?.text ?? "")?.1,"Devam")
-        b.draft = "Devam 2"
+        XCTAssertEqual(b.transcript.entries.last?.text,"Handoff received.")
+        XCTAssertEqual(Handoff.split(b.transcript.entries.first?.text ?? "")?.1,"Continue")
+        b.draft = "Continue 2"
         await b.post()
         try await waitForReply(b)
         XCTAssertEqual(b.transcript.entries.count,4)
@@ -110,7 +110,7 @@ final class WireTests: XCTestCase {
         a.resetThread()
         await p.navigate(to:link.source)
         XCTAssertEqual(p.selected,1)
-        XCTAssertEqual(a.transcript.entries.last?.text,"Yerel test tamam.")
+        XCTAssertEqual(a.transcript.entries.last?.text,"Local test complete.")
         await p.navigate(to:link.target)
         XCTAssertEqual(p.selected,2)
         XCTAssertEqual(b.threadID,thread.id)

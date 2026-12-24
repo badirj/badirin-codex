@@ -51,12 +51,12 @@ extension Panel {
         guard let dest = accounts.first(where:{ $0.id == ref.slot }),
               dest.status == .ready, let client = dest.service, ref.profile == ThreadRef.fingerprint(dest)
         else {
-            origin.notice = "Bağlantı için Hesap \(ref.slot) yuvasında önceki profilin açık olması gerekir."
+            origin.notice = "Sign in to the original profile in Account \(ref.slot) to open this link."
             return
         }
         if dest.threadID == ref.thread { select(dest.id); return }
         guard dest.free, !dest.hasDraft else {
-            origin.notice = "Hesap \(ref.slot) meşgul veya bir taslağı var. Önce o hesaba geçip kontrol et."
+            origin.notice = "Account \(ref.slot) is busy or has a draft. Switch to that account to check."
             return
         }
         let version = dest.version
@@ -64,12 +64,12 @@ extension Panel {
         do {
             let response = try await client.call("thread/read",["threadId":ref.thread,"includeTurns":false])
             guard let chat = Conversation(response.object("thread")), chat.id == ref.thread else {
-                throw PanelError("Bağlı sohbet bulunamadı.")
+                throw PanelError("Linked chat was not found.")
             }
             guard account === origin, !overview, dest.free, !dest.hasDraft, dest.version == version,
                   current == dest.epoch, ref.profile == ThreadRef.fingerprint(dest) else { return }
             select(dest.id)
             await dest.open(chat)
-        } catch { origin.notice = "Önceki oturuma ulaşılamadı. Sohbet arşivlenmiş veya silinmiş olabilir." }
+        } catch { origin.notice = "Could not open the linked chat. It may have been archived or deleted." }
     }
 }

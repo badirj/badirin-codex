@@ -6,7 +6,7 @@
   <key>CFBundleDisplayName</key><string>Codex Panel</string>
   <key>CFBundleExecutable</key><string>CodexPanel</string>
   <key>CFBundleIdentifier</key><string>app.codexpanel.local</string>
-  <key>CFBundleDevelopmentRegion</key><string>tr</string>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>CFBundlePackageType</key><string>APPL</string>
@@ -15,8 +15,8 @@
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSPrincipalClass</key><string>NSApplication</string>
-  <key>NSDocumentsFolderUsageDescription</key><string>Seçtiğin projeyi Codex ile açmak için belgelerine erişim gerekir.</string>
-  <key>NSDesktopFolderUsageDescription</key><string>Seçtiğin projeyi Codex ile açmak için masaüstüne erişim gerekir.</string>
-  <key>NSDownloadsFolderUsageDescription</key><string>Seçtiğin projeyi Codex ile açmak için indirilenlere erişim gerekir.</string>
+  <key>NSDocumentsFolderUsageDescription</key><string>Codex Panel needs access to open projects you select in Documents.</string>
+  <key>NSDesktopFolderUsageDescription</key><string>Codex Panel needs access to open projects you select on the Desktop.</string>
+  <key>NSDownloadsFolderUsageDescription</key><string>Codex Panel needs access to open projects you select in Downloads.</string>
 </dict>
 </plist>

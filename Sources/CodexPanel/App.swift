@@ -9,10 +9,10 @@ import SwiftUI
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         if let panel, panel.working > 0 || panel.accounts.contains(where: { $0.hasDraft }) {
             let confirm = NSAlert()
-            confirm.messageText = panel.working > 0 ? "Çalışan görevler var" : "Gönderilmemiş taslakların var"
-            confirm.informativeText = "Çıkış yaparsan çalışan görevler kesilebilir ve gönderilmemiş taslaklar silinir."
-            confirm.addButton(withTitle: "Panele dön")
-            confirm.addButton(withTitle: "Çık")
+            confirm.messageText = panel.working > 0 ? "Tasks are running" : "You have unsent drafts"
+            confirm.informativeText = "Quitting can interrupt running tasks and discard unsent drafts."
+            confirm.addButton(withTitle: "Back to chat")
+            confirm.addButton(withTitle: "Quit")
             if confirm.runModal() == .alertFirstButtonReturn { return .terminateCancel }
         }
         panel?.quit()
@@ -34,13 +34,13 @@ import SwiftUI
         .windowStyle(.hiddenTitleBar)
         .commands {
             CommandGroup(replacing:.newItem) {
-                Button("Yeni sohbet") { panel.select(panel.selected); panel.account.newChat() }
+                Button("New chat") { panel.select(panel.selected); panel.account.newChat() }
                     .keyboardShortcut("n").disabled(!panel.account.free || panel.account.status != .ready || panel.showingTransfer || panel.settings || panel.projectEntry)
-                Button("Proje seç…") { panel.chooseProject() }.keyboardShortcut("o")
+                Button("Choose project…") { panel.chooseProject() }.keyboardShortcut("o")
                     .disabled(!panel.account.free || panel.overview || panel.account.status != .ready || panel.showingTransfer || panel.settings || panel.projectEntry)
             }
-            CommandMenu("Hesaplar") {
-                Button("Tüm hesaplar") { panel.overview = true }.keyboardShortcut("0")
+            CommandMenu("Accounts") {
+                Button("All accounts") { panel.overview = true }.keyboardShortcut("0")
                     .disabled(panel.settings || panel.showingTransfer || panel.changes || panel.projectEntry)
                 Divider()
                 ForEach(1...5, id:\.self) { id in
@@ -48,8 +48,8 @@ import SwiftUI
                         .keyboardShortcut(KeyEquivalent(Character(String(id))))
                 }
                 Divider()
-                Button("Hesap ayarları") { panel.settings = true }.keyboardShortcut(",")
-                Button("Kenar çubuğunu göster veya gizle") { panel.showSidebar.toggle() }
+                Button("Account settings") { panel.settings = true }.keyboardShortcut(",")
+                Button("Toggle sidebar") { panel.showSidebar.toggle() }
                     .keyboardShortcut("s",modifiers:[.command,.control])
             }
         }
@@ -82,9 +82,9 @@ struct Root: View {
         .sheet(isPresented:$panel.settings) { ProfileSettings(account:panel.account) }
         .sheet(isPresented:$panel.showingTransfer) { TransferSheet(panel:panel,source:panel.account) }
         .sheet(isPresented:$panel.changes) { ChangesView(account:panel.account) }
-        .alert("Aynı klasörde iki görev",isPresented:Binding(get:{ panel.conflict != nil },set:{ if !$0 { panel.conflict = nil } })) {
-            Button("Vazgeç",role:.cancel) {}
-            Button("Yine de gönder") {
+        .alert("Two tasks in the same folder",isPresented:Binding(get:{ panel.conflict != nil },set:{ if !$0 { panel.conflict = nil } })) {
+            Button("Cancel",role:.cancel) {}
+            Button("Send anyway") {
                 if let account = panel.conflictAccount { Task { await account.post() } }
             }
         } message: { Text(panel.conflict ?? "") }
@@ -101,7 +101,7 @@ struct Notice: View {
             Image(systemName:"exclamationmark.triangle")
             Text(account.notice).lineLimit(4).textSelection(.enabled)
             Spacer()
-            IconButton("xmark", "Kapat") { account.notice = "" }
+            IconButton("xmark", "Close") { account.notice = "" }
         }.font(.callout).padding(.horizontal,18).padding(.vertical,5)
             .background(Color.orange.opacity(0.10))
     }

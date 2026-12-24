@@ -30,7 +30,7 @@ struct Framer {
             buffer.removeSubrange(...newline)
             cursor = buffer.startIndex
         }
-        if buffer.count > 128 * 1024 * 1024 { throw PanelError("Yanıt çok büyük.") }
+        if buffer.count > 128 * 1024 * 1024 { throw PanelError("The response is too large.") }
         return result
     }
 }
@@ -55,7 +55,7 @@ struct Framer {
     }
 
     func start() async throws {
-        guard let exe = runtime.executable else { throw PanelError("Codex bulunamadı. ChatGPT veya Codex CLI kurulumunu kontrol et.") }
+        guard let exe = runtime.executable else { throw PanelError("Codex could not be found. Install ChatGPT or the Codex CLI.") }
         try runtime.prepareProfile(number)
         let home = runtime.profile(number)
         process.executableURL = exe
@@ -76,9 +76,9 @@ struct Framer {
                     let messages = try framer.feed(chunk)
                     DispatchQueue.main.async { [weak self] in messages.forEach { self?.receive($0) } }
                 }
-                DispatchQueue.main.async { [weak self] in self?.fail("Codex bağlantısı kapandı. Yeniden bağlanmayı dene.") }
+                DispatchQueue.main.async { [weak self] in self?.fail("The Codex connection closed. Try reconnecting.") }
             } catch {
-                DispatchQueue.main.async { [weak self] in self?.fail("Codex yanıtı okunamadı. CLI sürümünü kontrol et.") }
+                DispatchQueue.main.async { [weak self] in self?.fail("The Codex response could not be read. Check the CLI version.") }
             }
         }
         let response = try await request("initialize", [
@@ -87,18 +87,18 @@ struct Framer {
         if let actual = response["codexHome"] as? String,
            URL(fileURLWithPath: actual).resolvingSymlinksInPath().path != home.resolvingSymlinksInPath().path {
             stop()
-            throw PanelError("Codex beklenen hesap klasörünü kullanmıyor. Bağlantı kesildi.")
+            throw PanelError("Codex opened an unexpected profile folder. The connection was closed.")
         }
         send(["method": "initialized", "params": Object()])
     }
 
     func request(_ method: String, _ params: Object, timeout: TimeInterval) async throws -> Object {
-        guard !closed, process.isRunning else { throw PanelError("Codex çalışmıyor.") }
+        guard !closed, process.isRunning else { throw PanelError("Codex is offline.") }
         next += 1
         let id = next
         return try await withCheckedThrowingContinuation { c in
             let timer = DispatchWorkItem { [weak self] in
-                self?.pending.removeValue(forKey: id)?.0.resume(throwing: PanelError("Codex zamanında yanıt vermedi (\(method))."))
+                self?.pending.removeValue(forKey: id)?.0.resume(throwing: PanelError("Codex timed out (\(method))."))
             }
             pending[id] = (c, timer)
             DispatchQueue.main.asyncAfter(deadline: .now() + timeout, execute: timer)
@@ -113,7 +113,7 @@ struct Framer {
         } else if let id = data["id"] as? Int, let (continuation, timer) = pending.removeValue(forKey: id) {
             timer.cancel()
             if let error = data["error"] as? Object {
-                continuation.resume(throwing: PanelError(error.string("message").nonempty ?? "Codex isteği tamamlanamadı."))
+                continuation.resume(throwing: PanelError(error.string("message").nonempty ?? "The Codex request failed."))
             } else {
                 continuation.resume(returning: data.object("result"))
             }
@@ -128,14 +128,14 @@ struct Framer {
     private func send(_ object: Object) {
         guard !closed else { return }
         guard var data = try? JSONSerialization.data(withJSONObject: object) else {
-            fail("İstek hazırlanamadı.")
+            fail("The request could not be prepared.")
             return
         }
         data.append(10)
         let destination = input.fileHandleForWriting
         writer.async { [weak self, data] in
             do { try destination.write(contentsOf: data) }
-            catch { DispatchQueue.main.async { [weak self] in self?.fail("Codex bağlantısı kesildi.") } }
+            catch { DispatchQueue.main.async { [weak self] in self?.fail("The Codex connection was lost.") } }
         }
     }
 
@@ -153,7 +153,7 @@ struct Framer {
         onExit = nil
         for (c, timer) in pending.values {
             timer.cancel()
-            c.resume(throwing: PanelError("Bağlantı kapatıldı."))
+            c.resume(throwing: PanelError("The connection was closed."))
         }
         pending.removeAll()
         let destination = input.fileHandleForWriting

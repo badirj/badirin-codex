@@ -29,11 +29,11 @@ struct Usage: Identifiable {
         remaining = 100 - min(100, max(used, 0))
         reset = (window["resetsAt"] as? TimeInterval).map(Date.init(timeIntervalSince1970:))
         switch window["windowDurationMins"] as? Int {
-        case 10080: label = "Haftalık"
-        case 1440: label = "Günlük"
-        case let m? where m > 0 && m % 60 == 0: label = "\(m/60) saatlik"
-        case let m? where m > 0: label = "\(m) dakikalık"
-        default: label = id == "primary" ? "Birincil" : "İkincil"
+        case 10080: label = "Weekly"
+        case 1440: label = "Daily"
+        case let m? where m > 0 && m % 60 == 0: label = "\(m/60)-hour window"
+        case let m? where m > 0: label = "\(m)-minute window"
+        default: label = id == "primary" ? "Primary" : "Secondary"
         }
     }
 }
@@ -54,8 +54,8 @@ struct CatalogModel: Identifiable {
         primary = data["isDefault"] as? Bool == true
     }
     static func effortTitle(_ value: String) -> String {
-        ["none":"Kapalı", "minimal":"En az", "low":"Düşük", "medium":"Orta", "high":"Yüksek",
-         "xhigh":"Çok yüksek", "max":"Maksimum"][value] ?? value.nonempty ?? "Otomatik"
+        ["none":"Off", "minimal":"Minimal", "low":"Low", "medium":"Medium", "high":"High",
+         "xhigh":"Extra high", "max":"Maximum"][value] ?? value.nonempty ?? "Automatic"
     }
 }
 
@@ -68,7 +68,7 @@ struct Conversation: Identifiable {
     init?(_ data: Object) {
         guard let id = data.string("id").nonempty, data.string("cwd").hasPrefix("/") else { return nil }
         self.id = id
-        title = data.string("name").trimmed.nonempty ?? String(data.string("preview").trimmed.prefix(120)).nonempty ?? "Yeni sohbet"
+        title = data.string("name").trimmed.nonempty ?? String(data.string("preview").trimmed.prefix(120)).nonempty ?? "New chat"
         cwd = URL(fileURLWithPath: data.string("cwd"))
         modelID = data.string("model")
         effort = data.string("reasoningEffort")
@@ -97,7 +97,7 @@ struct Entry: Identifiable, Equatable {
                 switch part.string("type") {
                 case "text": return part.string("text")
                 case "localImage": return "▧ " + (part.string("path") as NSString).lastPathComponent
-                case "image": return "▧ Görsel"
+                case "image": return "▧ Image"
                 case "mention", "skill": return part.string("name")
                 default: return nil
                 }
@@ -106,16 +106,16 @@ struct Entry: Identifiable, Equatable {
         case "agentMessage", "plan": return Entry(id: id, kind: .answer, text: data.string("text"))
         case "commandExecution":
             item.icon = "terminal"
-            item.text = data.string("command").nonempty ?? "Komut"
+            item.text = data.string("command").nonempty ?? "Command"
             item.details = String(data.string("aggregatedOutput").prefix(12000))
             if let code = data["exitCode"] as? Int, code != 0 { item.failed = true }
         case "fileChange":
             item.icon = "doc.text"
             let changes = data.rows("changes")
             item.paths = changes.map { $0.string("path") }
-            item.text = changes.map { ($0.string("path") as NSString).lastPathComponent }.joined(separator:", ").nonempty ?? "Dosya değişikliği"
+            item.text = changes.map { ($0.string("path") as NSString).lastPathComponent }.joined(separator:", ").nonempty ?? "File change"
             item.details = String(changes.map { $0.string("path") + "\n" + $0.string("diff") }.joined(separator:"\n\n").prefix(30000))
-        case "webSearch": item.icon = "globe"; item.text = data.string("query").nonempty ?? "Web araması"
+        case "webSearch": item.icon = "globe"; item.text = data.string("query").nonempty ?? "Web search"
         case "mcpToolCall": item.icon = "puzzlepiece"; item.text = data.string("server") + " · " + data.string("tool")
         case "collabAgentToolCall": item.icon = "person.2"; item.text = data.string("tool")
         case "imageView": item.icon = "photo"; item.text = (data.string("path") as NSString).lastPathComponent
@@ -164,11 +164,11 @@ struct Decision: Identifiable {
     var isFile: Bool { method == "item/fileChange/requestApproval" }
     var isPermission: Bool { method == "item/permissions/requestApproval" }
     var title: String {
-        if isFile { return "Dosya değişikliği için izin istiyor" }
-        if params.string("kind") == "writeStdin" { return "Çalışan komuta girdi göndermek istiyor" }
-        if isPermission { return "Bu tur için ek izin istiyor" }
-        if isInput { return "Yanıtını bekliyor" }
-        return "Komut için izin istiyor"
+        if isFile { return "File change requires approval" }
+        if params.string("kind") == "writeStdin" { return "Sending input to a running command requires approval" }
+        if isPermission { return "This turn requires additional permissions" }
+        if isInput { return "Waiting for your reply" }
+        return "Command requires approval"
     }
     var description: String {
         var lines = [params.string("reason"), params.string("command"), params.string("cwd"), params.string("grantRoot")]

@@ -140,7 +140,7 @@ struct SheetHeader: View {
             Image(systemName:icon).foregroundStyle(Color.accentInk)
             Text(title).font(.system(size:17,weight:.semibold))
             Spacer()
-            IconButton("xmark", "Kapat") { dismiss() }.keyboardShortcut(.cancelAction)
+            IconButton("xmark", "Close") { dismiss() }.keyboardShortcut(.cancelAction)
         }
     }
 }
@@ -152,7 +152,7 @@ func copyText(_ value: String) {
 
 struct CopyButton: View {
     let value: String
-    var label = "Kopyala"
+    var label = "Copy"
     @State private var copied = false
     var body: some View {
         Button {
@@ -160,7 +160,7 @@ struct CopyButton: View {
             copied = true
             Task { try? await Task.sleep(for:.seconds(1.5)); copied = false }
         } label: {
-            Label(copied ? "Kopyalandı" : label, systemImage:copied ? "checkmark" : "doc.on.doc")
+            Label(copied ? "Copied" : label, systemImage:copied ? "checkmark" : "doc.on.doc")
                 .font(.system(size:12,weight:.medium)).padding(6)
         }.foregroundStyle(Color.muted).buttonStyle(FlatButton())
     }

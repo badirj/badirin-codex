@@ -8,7 +8,7 @@ struct ChatView: View {
     var body: some View {
         VStack(spacing:0) {
             if let other = panel.duplicate(account) {
-                Label("Aynı e-posta Hesap \(other) için de bağlı. Çalışma alanını kontrol et.",systemImage:"person.2")
+                Label("Account \(other) uses the same email address. Check the workspace.",systemImage:"person.2")
                     .font(.callout).padding(9).frame(maxWidth:.infinity).background(Color.orange.opacity(0.1))
             }
             if blank { Welcome(panel:panel,account:account) }
@@ -21,11 +21,11 @@ struct ChatView: View {
             }
             if blank {
                 HStack(spacing:10) {
-                    action("folder.badge.plus","Proje seç") { panel.chooseProject() }
+                    action("folder.badge.plus","Choose project") { panel.chooseProject() }
                     if let vacant = panel.accounts.first(where:{ $0.status == .vacant }) {
-                        action("person.badge.plus","Hesap ekle") { panel.select(vacant.id) }
+                        action("person.badge.plus","Add account") { panel.select(vacant.id) }
                     }
-                    action("square.grid.2x2","Tüm hesaplar") { panel.overview = true }
+                    action("square.grid.2x2","All accounts") { panel.overview = true }
                 }.padding(.top,17)
                 Spacer()
             }
@@ -59,9 +59,9 @@ struct Welcome: View {
         Spacer()
         VStack(spacing:11) {
             Mark(size:50).padding(.bottom,8)
-            Text("Ne üzerinde çalışalım?").font(.system(size:30,weight:.semibold)).tracking(-0.9)
+            Text("What would you like to work on?").font(.system(size:30,weight:.semibold)).tracking(-0.9)
             if account.project.path == account.runtime.workspace(account.id).path {
-                Text("Bir proje seç veya bu hesaba özel klasörde başla.").font(.system(size:14)).foregroundStyle(Color.muted)
+                Text("Choose a project or start in this account’s workspace.").font(.system(size:14)).foregroundStyle(Color.muted)
             } else {
                 Label(account.project.path.abbreviated,systemImage:"folder").lineLimit(1).truncationMode(.middle)
                     .font(.system(size:14)).foregroundStyle(Color.muted)
@@ -85,13 +85,13 @@ struct Composer: View {
                             HStack(spacing:3) {
                                 Image(systemName:"photo")
                                 Text(url.lastPathComponent).lineLimit(1)
-                                IconButton("xmark","Görseli kaldır") { account.images.removeAll { $0 == url } }
+                                IconButton("xmark","Remove image") { account.images.removeAll { $0 == url } }
                             }.font(.caption).padding(.leading,10).background(Color.rail,in:Capsule())
                         }
                     }
                 }
             }
-            TextField("Codex’e bir görev ver…",text:$account.draft,axis:.vertical)
+            TextField("Give Codex a task…",text:$account.draft,axis:.vertical)
                 .textFieldStyle(.plain).font(.system(size:15)).lineLimit(2...8)
                 .padding(.horizontal,7).focused($focused).disabled(account.starting)
                 .onSubmit { submit() }
@@ -101,7 +101,7 @@ struct Composer: View {
                     return .handled
                 }
             HStack(spacing:5) {
-                IconButton("plus","Görsel ekle") { pickImages() }
+                IconButton("plus","Attach image") { pickImages() }
                 Menu {
                     ForEach(account.models) { model in
                         Button { account.changeModel(model) } label: {
@@ -110,9 +110,9 @@ struct Composer: View {
                         }
                     }
                     Divider()
-                    Button("Modelleri yenile") { Task { await account.fetchModels() } }
+                    Button("Refresh models") { Task { await account.fetchModels() } }
                 } label: {
-                    menuLabel(account.selectedModel?.title ?? account.modelID.nonempty ?? "Varsayılan model")
+                    menuLabel(account.selectedModel?.title ?? account.modelID.nonempty ?? "Default model")
                 }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
                 if let active = account.selectedModel, !active.efforts.isEmpty {
                     Menu {
@@ -125,26 +125,26 @@ struct Composer: View {
                 }
                 Spacer(minLength:1)
                 Menu {
-                    Button("Projede düzenle") { setMode(false) }
-                    Button("Salt okunur") { setMode(true) }
+                    Button("Edit project files") { setMode(false) }
+                    Button("Read-only") { setMode(true) }
                 } label: {
                     HStack(spacing:5) {
                         Image(systemName:account.readOnly ? "eye" : "shield")
-                        menuLabel(account.readOnly ? "Salt okunur" : "Projede düzenle")
+                        menuLabel(account.readOnly ? "Read-only" : "Edit project files")
                     }
                 }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
                     .disabled(!account.free || account.resumed)
-                    .help(account.resumed ? "İzinleri değiştirmek için yeni sohbet aç." : "Çalışma alanı izni")
+                    .help(account.resumed ? "Start a new chat to change permissions." : "Workspace permissions")
                 if account.busy {
                     Button { Task { await account.interrupt() } } label: {
                         Image(systemName:"stop.fill").font(.system(size:12))
                             .frame(width:34,height:34).foregroundStyle(Color.onSolid).background(Color.solid,in:Circle())
-                    }.buttonStyle(.plain).disabled(account.turnID.isEmpty || account.interrupting).help("Görevi durdur")
+                    }.buttonStyle(.plain).disabled(account.turnID.isEmpty || account.interrupting).help("Stop task")
                 } else {
                     Button { submit() } label: {
                         Image(systemName:"arrow.up").font(.system(size:17,weight:.semibold))
                             .frame(width:34,height:34).foregroundStyle(Color.onSolid).background(Color.solid,in:Circle())
-                    }.buttonStyle(.plain).disabled(!account.free || !account.hasDraft).keyboardShortcut(.return,modifiers:.command).help("Gönder  ↩")
+                    }.buttonStyle(.plain).disabled(!account.free || !account.hasDraft).keyboardShortcut(.return,modifiers:.command).help("Send  ↩")
                 }
             }.font(.system(size:12,weight:.medium)).foregroundStyle(Color.muted)
         }
@@ -179,7 +179,7 @@ struct Composer: View {
     func addImages(_ urls:[URL]) -> Bool {
         let allowed = urls.filter { $0.isFileURL && ["png","jpg","jpeg","webp","gif"].contains($0.pathExtension.lowercased()) }
         for url in allowed where !account.images.contains(url) { account.images.append(url) }
-        if allowed.count != urls.count { account.notice = "PNG, JPEG, WebP veya GIF görseli ekleyebilirsin." }
+        if allowed.count != urls.count { account.notice = "Attach a PNG, JPEG, WebP, or GIF image." }
         return !allowed.isEmpty
     }
 }
@@ -195,13 +195,13 @@ struct Timeline: View {
                 LazyVStack(alignment:.leading,spacing:16) {
                     if account.loadingOlder { ProgressView().controlSize(.small) }
                     if account.olderCursor != nil || (!account.threadID.isEmpty && !account.notice.isEmpty && account.transcript.entries.isEmpty) {
-                        Button("Önceki mesajları yükle") {
+                        Button("Load earlier messages") {
                             loading = true
                             Task { await account.older(); loading = false }
                         }.buttonStyle(.link).disabled(!account.free)
                     }
                     if !account.prior.isEmpty {
-                        DisclosureGroup("Önceki hesaptaki mesajlar",isExpanded:$priorOpen) {
+                        DisclosureGroup("Messages from the previous account",isExpanded:$priorOpen) {
                             LazyVStack(alignment:.leading,spacing:13) {
                                 ForEach(account.prior) { item in MessageRow(item:item) }
                             }.padding(.vertical,10)
@@ -211,7 +211,7 @@ struct Timeline: View {
                     if account.busy || account.starting {
                         HStack(spacing:9) {
                             ProgressView().controlSize(.small)
-                            Text(account.pending.isEmpty ? account.progress : "Onay bekleniyor").font(.callout).foregroundStyle(Color.muted)
+                            Text(account.pending.isEmpty ? account.progress : "Awaiting approval").font(.callout).foregroundStyle(Color.muted)
                         }.padding(.vertical,5)
                     }
                     Color.clear.frame(height:3).id("end").onAppear { follow = true }.onDisappear { follow = false }
@@ -243,7 +243,7 @@ struct MessageRow: View {
         case .user:
             let split = Handoff.split(item.text)
             if let split {
-                DisclosureGroup("Devir özeti") {
+                DisclosureGroup("Handoff summary") {
                     Text(split.0).font(.callout).textSelection(.enabled).padding(.vertical,8)
                 }.foregroundStyle(Color.accentInk)
             }

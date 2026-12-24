@@ -1,49 +1,42 @@
 # Codex Panel
 
-Beş ChatGPT oturumunu aynı Mac penceresinden kullanabileceğin bağımsız Türkçe istemci. Yerel Codex CLI üzerinden çalışır. API anahtarı veya panel için ek bir sunucu gerekmez.
+A native macOS app for working with up to five ChatGPT accounts in one window. It uses the installed Codex runtime and supports concurrent tasks, per-account usage, and reviewed conversation handoffs.
 
-## İlk açılış
+## Get started
 
-1. Spotlight’ta **Codex Panel** yazıp uygulamayı aç.
-2. **Hesap 1** normalde Mac’teki mevcut Codex girişini kullanır. E-postayı ve planı kontrol et. Beş farklı hesap eklemek istiyorsan sağ üstteki **01** düğmesini aç ve **Ana oturumu koru, burada ayrı hesap kullan** seçeneğini seç. Aynı yerden ana oturuma dönebilirsin.
-3. Soldaki boş profilleri sırayla seç. **ChatGPT ile giriş yap** düğmesini kullan. Tarayıcıda doğru e-postayı ve gerekiyorsa Business çalışma alanını seç. Yanlış hesap açılıyorsa paneldeki giriş bağlantısını kopyalayıp gizli bir tarayıcı penceresinde aç. Bağlantıyı ve cihaz kodlarını kimseyle paylaşma.
-4. **Proje seç** ile çalışma klasörünü belirle. Proje seçmezsen panel, ilgili hesaba özel bir çalışma klasörü kullanır. Üstteki klasör menüsünden Finder’da açabilirsin.
-5. Görevini yazıp gönder. Bir hesap çalışırken başka birine geçebilir ve ayrı görev başlatabilirsin. Her hesapta aynı anda bir görev çalışır. Düzenleme yapılan aynı veya iç içe klasörlerde panel uyarır. Paralel değişikliklerde ayrı Git worktree kullanmak dosya çakışmalarını önlemeye yardımcı olur.
+1. Install the [ChatGPT desktop app](https://chatgpt.com/download/) or the [Codex CLI](https://learn.chatgpt.com/docs/quickstart).
+2. Build the app using the commands below, then open **Codex Panel**.
+3. Account 1 uses the Mac’s primary Codex session by default. To connect a separate account in that slot, open **Account settings** and choose **Use a separate account in this slot**.
+4. Connect other accounts with **Sign in with ChatGPT**. In your browser, select the intended email address and workspace.
+5. Choose a project by entering a folder path or browsing in Finder. Separate folders or Git worktrees help avoid conflicting edits during concurrent tasks.
 
-| Kısayol | İşlem |
+| Shortcut | Action |
 | --- | --- |
-| ⌘1 – ⌘5 | Hesap değiştir |
-| ⌘0 | Beş hesabın durumu ve kullanım bilgisi |
-| ⌘N | Yeni sohbet |
-| ⌘O | Klasör seç |
-| ⌘, | Profil adı, plan, kullanım ve bağlantı ayarları |
-| ⌘↩ | Gönder |
-| ⌃⌘S | Kenar çubuğunu göster veya gizle |
+| ⌘1–⌘5 | Switch accounts |
+| ⌘0 | View all accounts and tasks |
+| ⌘N | New chat |
+| ⌘O | Choose a project |
+| ⌘, | Account settings and usage |
+| ⌘↩ | Send |
+| ⌃⌘S | Toggle the sidebar |
 
-**Kullanımı yenile** yalnızca Codex’in bildirdiği pencereleri gösterir. Oran yoksa panel tahmin üretmez. Hesapların hakları ve kuruluş izinleri ayrı kalır.
+## Hand off a conversation
 
-## Devret
+1. Finish or stop the current task, then choose **Handoff**.
+2. Review the destination account, project folder, editable summary, and next request. Remove private details before sharing.
+3. Choose **Hand off and continue**. The destination starts a new Codex chat in the same folder. Use the link menu to navigate between the original and the continuation.
 
-1. Görevin bitmesini bekle veya durdur. Sohbetin üstündeki **Devret** düğmesini seç.
-2. Hedef hesabı, proje yolunu, düzenlenebilir özeti ve yeni isteği kontrol et. Paylaşma iznin olmayan içerikleri çıkar. Bir projeyi devretmek hedef hesaba o klasörde çalışma olanağı verir.
-3. **Aktar ve devam et** düğmesiyle hedef hesapta aynı klasörde yeni bir sohbet başlat. Sohbet çubuğundaki bağlantı simgesinden eski ve yeni konuşma arasında gezinebilirsin.
+The app prepares context locally using the original request, recent visible messages, file paths reported by Codex, and recognized test commands. The destination receives the reviewed context as a new message and uses its own quota and workspace policies. Internal model state, tool approvals, raw terminal output, and attachments are excluded.
 
-Özet yerel olarak seçilen alıntılardan oluşur. İlk istek, önceki yönlendirmeler, son mesajlar, Codex’in dosya değişikliği olarak bildirdiği yollar ve tanınan test komutları önceliklidir. Uzun içerik kısaltılır. Taslak özet 36.000 karakterle sınırlıdır. Görsellerin kendisi, araçların ham çıktısı, yetki onayları ve gizli model durumu aktarılmaz. Bazı kimlik bilgisi kalıpları otomatik gizlenir. Özeti göndermeden önce mutlaka incele.
+## Storage
 
-Bu özellik bir hesaptaki dahili model belleğini diğerine taşıyamaz. Özet hazırlamak için kaynak hesapta yeni model isteği yapılmaz. Hedefe gönderilen mesaj o hesabın normal kullanımına dahildir. Otomatik hesap değişimi veya ortak kota yoktur. Yalnızca kullanmaya ve aralarında veri aktarmaya yetkili olduğun hesapları kullan.
+The primary profile uses `~/.codex`. Other profiles use separate Codex state directories under `~/Library/Application Support/Codex Panel/Profiles/`. Codex can store credentials in an `auth.json` file inside the private profile directory. Keep profile directories out of Git. The profiles run under the same macOS user and therefore share that user’s operating-system permissions.
 
-## Veriler ve izinler
+Codex stores local chat history. The panel stores profile preferences, recent project paths, and references between linked chats. Unsent drafts stay in memory. Disconnecting a separate account signs out that profile and leaves its existing local history on disk.
 
-- Ana profil varsayılan olarak `~/.codex` dizinini ve mevcut giriş yöntemini kullanır. Panel ana profilden çıkış yaptırmaz.
-- Bağımsız profiller `~/Library/Application Support/Codex Panel/Profiles/` altında ayrı `CODEX_HOME` ve `CODEX_SQLITE_HOME` dizinleri kullanır. Klasörler kullanıcıya özel 0700 izinleriyle oluşturulur. Yönetici zorunlulukları önceliklidir. CLI, dosya tabanlı girişte hassas belirteçleri düz metin `auth.json` içinde tutar. Bu dosyaları, profil klasörlerini ve giriş bağlantılarını paylaşma veya sürüm kontrolüne ekleme.
-- Hesap ayrımı aynı macOS kullanıcısı içinde uygulanır. Bu, bağımsız işletim sistemi kullanıcıları kadar dosya yalıtımı sağlamaz. Yalnızca güvendiğin projelerde çalış. İlk aşamada **Salt okunur** seçebilirsin.
-- Hesaba özel çalışma klasörleri `~/Library/Application Support/Codex Panel/Projects/` altındadır. Ek hesap bağlantısını kaldırmak ilgili Codex oturumunu kapatır. Eski dosyalar ve yerel geçmiş silinmez. Yeni giriş ayrı klasörle başlar.
-- Mac ayarlarında profil adları, son proje yolları, izin tercihi ve son 500 devir bağlantısına ait kimlikler tutulur. Sohbet geçmişini Codex yönetir. Taslaklar bellektedir. Yeni sohbete veya başka bir projeye geçmeden önce taslağını sakla.
-- Panel yerel Codex sohbetlerini gösterir. ChatGPT web geçmişinin tümünü, her eklentiyi ve resmî uygulamanın bütün özelliklerini kapsamaz. Desteklenmeyen araç izinlerine otomatik onay verilmez.
+## Build and test
 
-## Geliştirme
-
-macOS 14 veya üstü, Swift 5.10 veya üstü ve uyumlu Codex CLI gerekir. Panel önce ChatGPT masaüstü uygulamasındaki Codex’i arar. O bulunamazsa kurulu CLI’ı kullanır. Bu Mac’te masaüstü uygulamasındaki Codex ile test edildi. Uygulama paketi yerel kullanım için ad hoc imzalanır.
+Requires macOS 14 or later and Swift 5.10 or later. The app prefers the runtime bundled with ChatGPT for macOS and falls back to the installed Codex CLI. The build is signed ad hoc for local use.
 
 ```sh
 swift test
@@ -51,8 +44,6 @@ swift test
 open "dist/Codex Panel.app"
 ```
 
-Testler geçici profiller kullanır. Uçtan uca test, macOS Python 3 ile yalnızca 127.0.0.1 üzerinde çalışan bir deneme servisine bağlanır. Gerçek model isteği göndermez. Arayüz testleri örnek verilerle ekran görüntülerini `.build/screens` dizinine yazar.
+Tests use temporary profiles. The end-to-end fixture uses Python 3 and a loopback server with synthetic responses. Screen tests render sample accounts and conversations under `.build/screens`.
 
-### Resmî teknik kaynaklar
-
-[Codex App Server](https://learn.chatgpt.com/docs/app-server) · [Ortam değişkenleri](https://learn.chatgpt.com/docs/config-file/environment-variables) · [Giriş ve yerel saklama](https://learn.chatgpt.com/docs/auth?surface=cli)
+[Codex App Server documentation](https://learn.chatgpt.com/docs/app-server) · [Codex authentication](https://learn.chatgpt.com/docs/auth?surface=cli)

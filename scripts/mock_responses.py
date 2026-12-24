@@ -30,7 +30,7 @@ class Responses(BaseHTTPRequestHandler):
 
         event("response.created", response={"id": rid, "status": "in_progress"})
         event("response.output_item.added", output_index=0, item=item)
-        text = "Devir geldi." if b"Codex Panel" in data else "Yerel test tamam."
+        text = "Handoff received." if b"Codex Panel" in data else "Local test complete."
         event("response.output_text.delta", item_id=item["id"], content_index=0, output_index=0, delta=text)
         item["content"] = [{"type":"output_text", "text": text, "annotations":[]}]
         event("response.output_item.done", item=item, output_index=0)

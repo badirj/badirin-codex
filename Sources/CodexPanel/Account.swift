@@ -88,7 +88,7 @@ import Observation
     }
 
     var name: String {
-        alias.nonempty ?? identity?.email.nonempty ?? (usesMain ? "Ana hesap" : "Hesap \(id)")
+        alias.nonempty ?? identity?.email.nonempty ?? (usesMain ? "Primary account" : "Account \(id)")
     }
     var free: Bool { !busy && !starting && !loadingOlder }
     var hasDraft: Bool { !draft.trimmed.isEmpty || !images.isEmpty }
@@ -98,17 +98,17 @@ import Observation
     }
     var stateText: String {
         switch status {
-        case .offline: return "Bağlantı kesildi"
-        case .connecting: return "Bağlanıyor"
-        case .vacant: return "Giriş yap"
-        case .signingIn: return "Giriş bekleniyor"
-        case .removing: return "Çıkış yapılıyor"
+        case .offline: return "Disconnected"
+        case .connecting: return "Connecting"
+        case .vacant: return "Sign in"
+        case .signingIn: return "Waiting for sign-in"
+        case .removing: return "Signing out"
         case .ready:
-            if !pending.isEmpty { return "Yanıt bekliyor" }
-            if interrupting { return "Durduruluyor" }
-            if busy { return "Çalışıyor" }
-            if starting { return "Açılıyor" }
-            return unread ? "Yanıt hazır" : (identity?.plan ?? "Hazır")
+            if !pending.isEmpty { return "Waiting for input" }
+            if interrupting { return "Stopping" }
+            if busy { return "Working" }
+            if starting { return "Opening" }
+            return unread ? "Reply ready" : (identity?.plan ?? "Ready")
         }
     }
 
@@ -160,7 +160,7 @@ import Observation
         guard current == epoch else { return }
         let account = info.object("account")
         if !account.isEmpty && account.string("type") != "chatgpt" {
-            throw PanelError("Bu profilde başka bir giriş yöntemi var. ChatGPT hesabı kullanmak için boş bir profil seç.")
+            throw PanelError("This profile uses a different sign-in method. Choose an empty slot to connect ChatGPT.")
         }
         let newValue = Identity(account)
         if identity != newValue { clearSession() }
@@ -195,7 +195,7 @@ import Observation
             }
             models = catalog
         } catch {
-            if epoch == current { notice = "Model listesi yenilenemedi. Model menüsünden tekrar dene." }
+            if epoch == current { notice = "Could not refresh models. Try again from the model menu." }
         }
     }
 
@@ -209,7 +209,7 @@ import Observation
             let response = try await rpc.request("account/rateLimits/read", [:], timeout: 15)
             if current == epoch { updateUsage(response.object("rateLimits")) }
         } catch {
-            if current == epoch { usageNote = "Kullanım bilgisi alınamadı." }
+            if current == epoch { usageNote = "Usage could not be loaded." }
         }
     }
 
@@ -217,7 +217,7 @@ import Observation
         usage = ["primary","secondary"].compactMap { id in
             Usage(info.object(id), id:id) ?? (partial ? usage.first(where:{ $0.id == id }) : nil)
         }
-        usageNote = usage.isEmpty ? "Bu hesap için oran bildirilmedi." : ""
+        usageNote = usage.isEmpty ? "Codex returned no usage figures for this account." : ""
     }
 
     func login(device: Bool = false) async {
@@ -232,21 +232,21 @@ import Observation
             guard current == epoch, status == .signingIn else { return }
             loginID = details.string("loginId")
             guard !loginID.isEmpty, let url = Runtime.loginURL(details.string(device ? "verificationUrl" : "authUrl")) else {
-                throw PanelError("Güvenilir bir OpenAI giriş adresi alınamadı.")
+                throw PanelError("Codex did not return a valid OpenAI sign-in URL.")
             }
             loginLink = url
             userCode = details.string("userCode")
-            if !openBrowser(url) { notice = "Tarayıcı açılamadı. Bağlantıyı özel pencereye kopyalayabilirsin." }
+            if !openBrowser(url) { notice = "The browser could not be opened. Copy the link to a private window." }
             loginTimer = Task { [weak self] in
                 try? await Task.sleep(for: .seconds(300))
                 guard !Task.isCancelled, let self, self.epoch == current, self.status == .signingIn else { return }
                 self.cancelLogin()
-                self.notice = "Giriş zaman aşımına uğradı. Tekrar deneyebilirsin."
+                self.notice = "Sign-in timed out. Try again."
             }
         } catch {
             guard epoch == current else { return }
             cancelLogin()
-            notice = device ? "Cihaz kodu alınamadı. Tarayıcıdan giriş yapmayı dene." : "Giriş başlatılamadı. Diğer giriş pencerelerini kapatıp tekrar dene."
+            notice = device ? "Could not get a device code. Try signing in through your browser." : "Could not start sign-in. Close other sign-in windows and try again."
         }
     }
 
@@ -255,7 +255,7 @@ import Observation
         resetLogin()
         guard params["success"] as? Bool == true else {
             status = .vacant
-            notice = "Giriş tamamlanamadı. E-posta adresini ve çalışma alanını kontrol edip tekrar dene."
+            notice = "Sign-in failed. Check the email address and workspace, then try again."
             return
         }
         let current = epoch
@@ -301,7 +301,7 @@ import Observation
         } catch {
             guard current == epoch else { return }
             status = .ready
-            notice = "Çıkış doğrulanamadı. Bağlantıyı kontrol edip tekrar dene."
+            notice = "Sign-out could not be confirmed. Check the connection and try again."
         }
     }
 

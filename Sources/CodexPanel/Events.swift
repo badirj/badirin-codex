@@ -9,7 +9,7 @@ extension Account {
                              "item/tool/requestUserInput","item/permissions/requestApproval"]
             if method == "mcpServer/elicitation/request" {
                 service?.reply(token, result:["action":"decline", "content":NSNull(), "_meta":NSNull()])
-                notice = "Bu eklenti etkileşimli giriş istiyor. İstek reddedildi."
+                notice = "This plugin requires an interactive sign-in. The request was declined."
                 return
             }
             guard supported.contains(method) else { service?.reply(token, result: nil); return }
@@ -26,7 +26,7 @@ extension Account {
         case "account/rateLimits/updated": updateUsage(p.object("rateLimits"),partial:true); return
         case "account/updated":
             if status == .ready, p["authMode"] is NSNull {
-                breakConnection("Oturum kapandı. Yeniden bağlan.")
+                breakConnection("The session ended. Reconnect to continue.")
             }
             return
         case "serverRequest/resolved":
@@ -54,13 +54,13 @@ extension Account {
             let running = method == "item/started"
             if let entry = Entry.parse(item, running:running) {
                 if entry.kind != .answer || !entry.text.isEmpty { transcript.put(entry) }
-                if entry.kind == .activity { progress = running ? "Araç kullanıyor" : "Çalışıyor" }
+                if entry.kind == .activity { progress = running ? "Using a tool" : "Working" }
             }
         case "item/agentMessage/delta", "item/plan/delta":
             transcript.delta(id: p.string("itemId"), text: p.string("delta"))
-            progress = "Yazıyor"
+            progress = "Writing"
         case "error":
-            if p["willRetry"] as? Bool == true { progress = "Tekrar bağlanıyor" }
+            if p["willRetry"] as? Bool == true { progress = "Reconnecting" }
             else { transcript.put(Entry(id:"err-" + incoming, kind:.note, text:p.object("error").string("message"), failed:true)) }
         default: break
         }

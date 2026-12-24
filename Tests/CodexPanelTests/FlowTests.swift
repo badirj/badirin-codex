@@ -115,22 +115,22 @@ final class FlowTests: XCTestCase {
         let lab = Lab(); defer { lab.close() }
         await lab.prepare()
         let source = lab.panel.accounts[0], target = lab.panel.accounts[1]
-        source.draft = "Aramayı hızlandır, API_KEY=abc123"
+        source.draft = "Speed up search, API_KEY=abc123"
         await source.post()
         let rpc = lab.services[0]
         rpc.notify("item/completed",["item":["type":"commandExecution","id":"cmd","command":"swift test","aggregatedOutput":"Sensitive diagnostic","exitCode":0] as Object])
         rpc.notify("item/completed",["item":["type":"fileChange","id":"patch","changes":[["path":source.project.path + "/app.swift","diff":"private diff"]]] as Object])
-        rpc.delta("Son adım filtreyi doğrulamak.")
+        rpc.delta("The next step is to verify the filter.")
         rpc.finish("failed")
         let handoff = await source.prepareHandoff()
-        XCTAssertTrue(handoff.contains("Aramayı hızlandır"))
+        XCTAssertTrue(handoff.contains("Speed up search"))
         XCTAssertTrue(handoff.contains("app.swift"))
         XCTAssertTrue(handoff.contains("swift test"))
-        XCTAssertTrue(handoff.contains("filtreyi doğrulamak"))
-        XCTAssertTrue(handoff.contains("yarım"))
+        XCTAssertTrue(handoff.contains("verify the filter"))
+        XCTAssertTrue(handoff.contains("incomplete"))
         for value in ["abc123","Sensitive diagnostic","private diff"] { XCTAssertFalse(handoff.contains(value)) }
         XCTAssertFalse(lab.services[1].working)
-        await lab.panel.transfer(from:source,to:target, context:handoff,prompt:"Kaldığımız yerden devam")
+        await lab.panel.transfer(from:source,to:target, context:handoff,prompt:"Continue where we left off")
         XCTAssertEqual(lab.panel.selected,2)
         XCTAssertEqual(source.project.path,target.project.path)
         XCTAssertNotEqual(source.threadID,target.threadID)
@@ -141,11 +141,11 @@ final class FlowTests: XCTestCase {
         let body = lab.services[1].requests.first { $0.0 == "turn/start" }?.1
         let text = body?.rows("input").first?.string("text") ?? ""
         XCTAssertEqual(Handoff.split(text)?.0,handoff)
-        XCTAssertEqual(Handoff.split(text)?.1,"Kaldığımız yerden devam")
+        XCTAssertEqual(Handoff.split(text)?.1,"Continue where we left off")
         XCTAssertEqual(lab.services[0].requests.filter { $0.0 == "turn/start" }.count,1)
         lab.services[1].finish()
         let repeated = await target.prepareHandoff()
-        XCTAssertTrue(repeated.contains("Aramayı hızlandır"))
+        XCTAssertTrue(repeated.contains("Speed up search"))
         XCTAssertFalse(repeated.contains(Handoff.opening))
     }
 
@@ -182,7 +182,7 @@ final class FlowTests: XCTestCase {
         XCTAssertEqual(service.replies.last?.string("decision"),"decline")
         await account.interrupt()
         XCTAssertFalse(account.busy)
-        XCTAssertEqual(account.transcript.entries.last?.text,"Durduruldu.")
+        XCTAssertEqual(account.transcript.entries.last?.text,"Stopped.")
         account.draft = "next"; await account.post()
         service.notify("turn/completed",["turn":["id":"turn-1","status":"completed"]])
         XCTAssertTrue(account.busy)
@@ -263,7 +263,7 @@ final class FlowTests: XCTestCase {
         a.draft = "Not copied to metadata"
         await a.post()
         lab.services[0].finish()
-        await lab.panel.transfer(from:a,to:b,context:"edited private text",prompt:"İlerle")
+        await lab.panel.transfer(from:a,to:b,context:"edited private text",prompt:"Proceed")
         lab.services[1].finish()
         let link = try XCTUnwrap(lab.panel.links.first)
         XCTAssertEqual(lab.panel.neighbours.count,1)

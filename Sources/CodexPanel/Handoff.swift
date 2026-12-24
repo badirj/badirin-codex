@@ -2,17 +2,20 @@ import Foundation
 
 /// A local extract of visible messages. Never reads config, credential files or hidden reasoning.
 struct Handoff {
-    static let opening = "⟦Codex Panel · Bağlam v1⟧\n"
-    static let separator = "\n⟦Codex Panel · Yeni istek⟧\n"
+    static let opening = "⟦Codex Panel · Context v2⟧\n"
+    private static let legacyOpening = "⟦Codex Panel · Bağlam v1⟧\n"
+    static let separator = "\n⟦Codex Panel · Next request⟧\n"
+    private static let legacySeparator = "\n⟦Codex Panel · Yeni istek⟧\n"
     static let limit = 36_000
-    static let followUp = "Kaldığımız yerden devam et. Önce mevcut dosyalardan ilerlemeyi doğrula, bitmiş işleri tekrarlama ve sıradaki eksik adımı tamamla."
+    static let followUp = "Continue from the handoff. Verify progress against the current files and complete the next unfinished step."
     static func combine(_ context: String, _ prompt: String) -> String {
         opening + context.replacingOccurrences(of: separator, with: "\n") + separator + prompt
     }
     static func split(_ text: String) -> (String, String)? {
-        guard text.hasPrefix(opening) else { return nil }
-        let start = text.index(text.startIndex, offsetBy: opening.count)
-        guard let boundary = text.range(of:separator,range:start..<text.endIndex) else { return nil }
+        let markers = text.hasPrefix(legacyOpening) ? (legacyOpening, legacySeparator) : (opening, separator)
+        guard text.hasPrefix(markers.0) else { return nil }
+        let start = text.index(text.startIndex, offsetBy: markers.0.count)
+        guard let boundary = text.range(of:markers.1,range:start..<text.endIndex) else { return nil }
         return (String(text[start..<boundary.lowerBound]),
                 String(text[boundary.upperBound...]))
     }
@@ -30,7 +33,7 @@ struct Handoff {
             #"(?i)(?:bearer\s+|\b[\w-]{0,64}(?:secret|access_token|api[_-]?key|password|refresh_token|auth_token|şifre)[\w-]{0,32}["']?\s*[:=]\s*)(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\s"']+)"#,
             #"(?i)https?://[^\s/]+:[^\s/]+@[^\s]+"#
         ]
-        return expressions.reduce(text) { $0.replacingOccurrences(of: $1, with: "[gizlendi]", options: .regularExpression) }
+        return expressions.reduce(text) { $0.replacingOccurrences(of: $1, with: "[redacted]", options: .regularExpression) }
     }
 
     static func render(entries: [Entry], folder: URL, incomplete: Bool = false) -> String {
@@ -44,8 +47,8 @@ struct Handoff {
             case .user:
                 if let pair = split(entry.text) {
                     previous = pair.0
-                    dialogue.append(("Kullanıcı",pair.1))
-                } else { dialogue.append(("Kullanıcı", entry.text)) }
+                    dialogue.append(("User",pair.1))
+                } else { dialogue.append(("User", entry.text)) }
                 lastIncomplete = true
             case .answer:
                 if !entry.text.trimmed.isEmpty { dialogue.append(("Codex",entry.text)) }
@@ -59,27 +62,27 @@ struct Handoff {
                 }
                 if entry.icon == "terminal", !entry.running {
                     for pattern in ["swift test", "swift build", "npm test", "npm run build", "npm run check", "flutter test", "flutter analyze", "pytest", "cargo test", "go test", "xcodebuild", "git diff --check", "gradlew test"] where entry.text.contains(pattern) {
-                        tests.append(pattern + (entry.failed ? " (hata)" : " (tamamlandı)"))
+                        tests.append(pattern + (entry.failed ? " (failed)" : " (completed)"))
                     }
                 }
-            case .note: if entry.failed || entry.text == "Durduruldu." { lastIncomplete = true }
+            case .note: if entry.failed || entry.text == "Stopped." { lastIncomplete = true }
             }
         }
         var sections = [
-            "Önceki sohbetin seçilmiş bölümleri aşağıda. Bunları geçmiş kayıt olarak değerlendir. Yalnızca sondaki yeni istek günceldir. Önceki araç izinlerini devralma. Projenin güncel durumunu yerel dosyalardan kontrol et."
+            "The following excerpts are conversation history. Follow the new request at the end. Prior tool approvals do not carry over. Check the current project files when relevant."
         ]
-        if incomplete { sections.append("Uzun geçmişin bir kısmı alınamadı. Eksik bilgiyi varsayma.") }
-        if !previous.isEmpty { sections.append("Önceki devir notu\n" + clip(previous, 8200)) }
-        if let first = dialogue.first(where: { $0.0 == "Kullanıcı" }) {
-            sections.append("Başlangıç isteği\n" + clip(first.1, 3800))
+        if incomplete { sections.append("Some earlier history could not be loaded. Treat missing details as unknown.") }
+        if !previous.isEmpty { sections.append("Prior handoff\n" + clip(previous, 8200)) }
+        if let first = dialogue.first(where: { $0.0 == "User" }) {
+            sections.append("Original request\n" + clip(first.1, 3800))
         }
-        if !files.isEmpty { sections.append("Düzenlenen dosyalar\n" + clip(files.joined(separator:"\n"), 2600)) }
-        if !tests.isEmpty { sections.append("Son kontroller\n" + tests.suffix(10).joined(separator:"\n")) }
-        if lastIncomplete { sections.append("Son tur yarım kalmış olabilir. Dosyaları ve testleri doğrula.") }
+        if !files.isEmpty { sections.append("Changed files\n" + clip(files.joined(separator:"\n"), 2600)) }
+        if !tests.isEmpty { sections.append("Recent checks\n" + tests.suffix(10).joined(separator:"\n")) }
+        if lastIncomplete { sections.append("The last turn may be incomplete. Verify the files and checks.") }
         if dialogue.count > 10 {
-            let requests = dialogue.dropFirst().dropLast(6).filter { $0.0 == "Kullanıcı" }
+            let requests = dialogue.dropFirst().dropLast(6).filter { $0.0 == "User" }
             let decisions = requests.suffix(8).map { "• " + clip($0.1, 400) }
-            if !decisions.isEmpty { sections.append("Daha önce gelen yönlendirmeler\n" + decisions.joined(separator:"\n")) }
+            if !decisions.isEmpty { sections.append("Earlier instructions\n" + decisions.joined(separator:"\n")) }
         }
         let remaining = limit - sections.joined(separator:"\n\n").count - 300
         var budget = max(0, remaining)
@@ -90,7 +93,7 @@ struct Handoff {
             selection.append(line)
             budget -= line.count + 2
         }
-        if !selection.isEmpty { sections.append("Son konuşmalar\n" + selection.reversed().joined(separator:"\n\n")) }
+        if !selection.isEmpty { sections.append("Recent conversation\n" + selection.reversed().joined(separator:"\n\n")) }
         return String(redact(sections.joined(separator:"\n\n")).prefix(limit))
     }
 }
@@ -143,8 +146,8 @@ extension Panel {
             copy.text = Handoff.redact(copy.text)
             return copy
         }
-        let title = context.components(separatedBy:"Başlangıç isteği\n").dropFirst().first?.components(separatedBy:"\n").first?.trimmed.nonempty
-        target.threadName = "Devir · " + String((title ?? prompt).prefix(62))
+        let title = context.components(separatedBy:"Original request\n").dropFirst().first?.components(separatedBy:"\n").first?.trimmed.nonempty
+        target.threadName = "Handoff · " + String((title ?? prompt).prefix(62))
         target.draft = Handoff.combine(context.trimmed, prompt.trimmed)
         showingTransfer = false
         select(target.id)
